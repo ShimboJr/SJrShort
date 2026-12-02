@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
+import { triggerOpportunisticFlush } from "@/lib/analytics/flush";
 import {
   authenticateV1Request,
   checkIdempotencyReplay,
@@ -116,6 +117,10 @@ export async function GET(request: Request) {
   const toDate = rawTo ? new Date(rawTo) : null;
 
   try {
+    if (auth.kind === "session") {
+      await triggerOpportunisticFlush({ scheduleAfter: after });
+    }
+
     const result = await listOwnerLinks(auth.userId, {
       query,
       status,

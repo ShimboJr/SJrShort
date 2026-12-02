@@ -280,6 +280,7 @@ export const REDIS_KEYS = {
   clicksStream: "clicks",
   clicksCursor: "clicks:cursor",
   clicksFlushLock: "clicks:flush:lock",
+  clicksOpportunisticCooldown: "clicks:flush:cooldown",
   clicksLastFlushAt: "clicks:last_flush_at",
   clicksLastFlushMetrics: "clicks:last_flush_metrics",
   uniqueVisitorsHll: (linkId: string | number | bigint, yyyymmdd: string) =>

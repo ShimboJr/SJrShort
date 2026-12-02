@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { triggerOpportunisticFlush } from "@/lib/analytics/flush";
 import { getOverviewStats } from "@/lib/analytics/query";
 import {
   authenticateV1Request,
@@ -23,6 +24,10 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   try {
+    if (auth.kind === "session") {
+      await triggerOpportunisticFlush({ scheduleAfter: after });
+    }
+
     const overview = await getOverviewStats(auth.userId, {
       range: url.searchParams.get("range"),
       from: url.searchParams.get("from"),

@@ -894,3 +894,59 @@ export async function flushClicksPipeline(
   };
 }
 
+const OPPORTUNISTIC_COOLDOWN_SECONDS = 30;
+const OPPORTUNISTIC_WAIT_MS = 1_800;
+let lastOpportunisticCheckMs = 0;
+
+/**
+ * Throttled click-stream flush triggered when a signed-in user opens the
+ * dashboard or analytics pages (never called on redirects or API-key requests).
+ *
+ * - In-memory 30s guard: 0 Redis commands on repeat loads in the same warm instance
+ * - Distributed 30s Redis NX cooldown: at most 1 check per 30s across all instances
+ * - Waits up to `waitMs` (1.8s) so recent clicks appear on the very first load;
+ *   any larger backlog finishes safely in the background via `scheduleAfter`.
+ */
+export async function triggerOpportunisticFlush(options?: {
+  waitMs?: number;
+  scheduleAfter?: (task: () => void | Promise<void>) => void;
+}): Promise<void> {
+  const now = Date.now();
+  if (now - lastOpportunisticCheckMs < OPPORTUNISTIC_COOLDOWN_SECONDS * 1000) {
+    return;
+  }
+  lastOpportunisticCheckMs = now;
+
+  try {
+    const acquired = await redis.set(
+      REDIS_KEYS.clicksOpportunisticCooldown,
+      "1",
+      { nx: true, ex: OPPORTUNISTIC_COOLDOWN_SECONDS },
+    );
+    if (acquired !== "OK") {
+      return;
+    }
+
+    const lag = await redis.xlen(REDIS_KEYS.clicksStream).catch(() => 0);
+    if (!lag || Number(lag) <= 0) {
+      return;
+    }
+
+    const flushPromise = flushClicksPipeline({ maxDurationMs: 8_000 })
+      .then(() => undefined)
+      .catch(() => undefined);
+
+    if (options?.scheduleAfter) {
+      options.scheduleAfter(() => flushPromise);
+    }
+
+    const waitMs = options?.waitMs ?? OPPORTUNISTIC_WAIT_MS;
+    await Promise.race([
+      flushPromise,
+      new Promise<void>((resolve) => setTimeout(resolve, waitMs)),
+    ]);
+  } catch {
+    // Non-fatal: dashboard reads must never fail due to opportunistic flush.
+  }
+}
+
