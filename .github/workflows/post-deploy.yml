@@ -1,0 +1,67 @@
+name: Post-Deploy Smoke & Verification
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Preview or production URL to verify (e.g. https://sjr-short.vercel.app)"
+        required: true
+        type: string
+      legacy_url:
+        description: "Optional legacy host for dual-host domain migration checks"
+        required: false
+        type: string
+
+jobs:
+  smoke:
+    name: Post-Deploy Smoke, A11y & Domain Checks
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' && github.event.deployment_status.target_url != '')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Resolve target URL
+        id: target
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "url=${{ inputs.target_url }}" >> "$GITHUB_OUTPUT"
+            echo "legacy=${{ inputs.legacy_url }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "url=${{ github.event.deployment_status.target_url }}" >> "$GITHUB_OUTPUT"
+            echo "legacy=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run domain & endpoint verification script
+        run: |
+          if [ -n "${{ steps.target.outputs.legacy }}" ]; then
+            pnpm exec tsx scripts/verify-domain.ts --primary "${{ steps.target.outputs.url }}" --legacy "${{ steps.target.outputs.legacy }}"
+          else
+            pnpm exec tsx scripts/verify-domain.ts --primary "${{ steps.target.outputs.url }}"
+          fi
+
+      - name: Run Playwright public smoke & axe A11y audit against deployment
+        env:
+          PLAYWRIGHT_BASE_URL: ${{ steps.target.outputs.url }}
+        run: pnpm exec playwright test tests/e2e/a11y-and-readiness.spec.ts
+

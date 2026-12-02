@@ -19,10 +19,13 @@
     "@auth/drizzle-adapter": "^1.11.3",
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^7.0.10",
+    "@sentry/nextjs": "^11.23.0",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-table": "^9.3.1",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -47,6 +50,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",

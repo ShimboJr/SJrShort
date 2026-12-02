@@ -79,6 +79,8 @@ export const RESERVED_CODES_LIST = [
   "blocked",
   "expired",
   "disabled",
+  "health-canary",
+  "status-ok",
 ] as const;
 
 export const RESERVED_CODES: ReadonlySet<string> = new Set(RESERVED_CODES_LIST);

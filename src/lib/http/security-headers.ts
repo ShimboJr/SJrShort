@@ -10,7 +10,11 @@ export interface SecurityHeaderOptions {
  */
 export function buildCspHeader(options: SecurityHeaderOptions = {}): string {
   const isProd = options.isProduction ?? process.env.NODE_ENV === "production";
-  const scriptTokens = ["'self'", "https://challenges.cloudflare.com"];
+  const scriptTokens = [
+    "'self'",
+    "https://challenges.cloudflare.com",
+    "https://va.vercel-scripts.com",
+  ];
 
   if (options.nonce) {
     scriptTokens.push(`'nonce-${options.nonce}'`, "'strict-dynamic'");
@@ -30,7 +34,7 @@ export function buildCspHeader(options: SecurityHeaderOptions = {}): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://lh3.googleusercontent.com",
     "font-src 'self' data:",
-    "connect-src 'self' https://challenges.cloudflare.com https://accounts.google.com",
+    "connect-src 'self' https://challenges.cloudflare.com https://accounts.google.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
     "frame-src https://challenges.cloudflare.com https://accounts.google.com",
     "form-action 'self' https://accounts.google.com",
     "base-uri 'self'",

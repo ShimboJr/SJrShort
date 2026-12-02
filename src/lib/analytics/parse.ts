@@ -8,6 +8,14 @@ import { redis } from "@/lib/redis";
 const DAILY_SALT_TTL_SECONDS = 48 * 60 * 60; // 48 hours
 const CLICKS_STREAM_MAXLEN = 1_000_000;
 
+/**
+ * In-isolate cache for daily hashing salts (`YYYYMMDD -> salt`).
+ * Eliminates the `GET salt:{yyyymmdd}` Redis roundtrip on every warm redirect,
+ * cutting per-redirect Redis command volume in half (from 2 commands to 1).
+ */
+const isolateSaltCache = new Map<string, string>();
+const MAX_ISOLATE_SALT_ENTRIES = 3;
+
 export interface GeoInfo {
   country: string;
   region: string;
@@ -54,11 +62,29 @@ export async function getDailySalt(
   redisClient: Pick<AnalyticsRedisClient, "get" | "set"> = redis,
   date: Date = new Date(),
 ): Promise<string> {
-  const key = REDIS_KEYS.dailySalt(formatUtcYyyymmdd(date));
+  const day = formatUtcYyyymmdd(date);
+  const useIsolateCache = redisClient === (redis as unknown);
+  if (useIsolateCache) {
+    const cached = isolateSaltCache.get(day);
+    if (cached) return cached;
+  }
+
+  const key = REDIS_KEYS.dailySalt(day);
+
+  const cacheLocally = (val: string): string => {
+    if (useIsolateCache) {
+      if (isolateSaltCache.size >= MAX_ISOLATE_SALT_ENTRIES) {
+        const oldest = isolateSaltCache.keys().next().value;
+        if (oldest !== undefined) isolateSaltCache.delete(oldest);
+      }
+      isolateSaltCache.set(day, val);
+    }
+    return val;
+  };
 
   const existing = await redisClient.get(key);
   if (typeof existing === "string" && existing.length > 0) {
-    return existing;
+    return cacheLocally(existing);
   }
 
   const candidate = randomHex(32);
@@ -68,16 +94,16 @@ export async function getDailySalt(
   });
 
   if (setResult === "OK") {
-    return candidate;
+    return cacheLocally(candidate);
   }
 
   // Another isolate raced and created the salt first; read its value.
   const winner = await redisClient.get(key);
   if (typeof winner === "string" && winner.length > 0) {
-    return winner;
+    return cacheLocally(winner);
   }
 
-  return candidate;
+  return cacheLocally(candidate);
 }
 
 function safeDecodeHeader(value: string | null): string {

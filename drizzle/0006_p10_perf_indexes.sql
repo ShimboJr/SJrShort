@@ -1,0 +1,2 @@
+CREATE INDEX "links_owner_status_created_idx" ON "links" USING btree ("owner_id","status","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "links_health_cron_idx" ON "links" USING btree ("health_checked_at","id") WHERE "links"."status" = 'active' AND "links"."owner_id" IS NOT NULL AND "links"."click_count" > 0;

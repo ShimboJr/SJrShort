@@ -270,7 +270,17 @@ export const links = pgTable(
   (table) => [
     uniqueIndex("links_code_uidx").on(table.code),
     index("links_owner_created_at_idx").on(table.ownerId, table.createdAt.desc()),
+    index("links_owner_status_created_idx").on(
+      table.ownerId,
+      table.status,
+      table.createdAt.desc(),
+    ),
     index("links_status_idx").on(table.status),
+    index("links_health_cron_idx")
+      .on(table.healthCheckedAt, table.id)
+      .where(
+        sql`${table.status} = 'active' AND ${table.ownerId} IS NOT NULL AND ${table.clickCount} > 0`,
+      ),
     index("links_long_url_md5_idx").on(sql`md5(${table.longUrl})`),
   ],
 );

@@ -477,12 +477,12 @@ export function ApiDocsView({ initialBaseUrl }: { initialBaseUrl: string }) {
                     className={cn(
                       "w-12 shrink-0 font-mono text-[10px] font-bold",
                       ep.method === "GET"
-                        ? "text-success"
+                        ? "text-emerald-700 dark:text-emerald-400"
                         : ep.method === "POST"
                           ? "text-primary"
                           : ep.method === "PATCH"
-                            ? "text-warning"
-                            : "text-destructive",
+                            ? "text-amber-700 dark:text-amber-400"
+                            : "text-red-700 dark:text-red-400",
                     )}
                   >
                     {ep.method}

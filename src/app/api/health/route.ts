@@ -4,6 +4,10 @@ import { ANALYTICS_CONFIG, REDIS_KEYS } from "@/lib/config";
 import { db } from "@/lib/db";
 import { redis } from "@/lib/redis";
 
+export const runtime = "nodejs";
+
+type ComponentState = "operational" | "degraded" | "outage";
+
 interface ServiceHealth {
   status: "ok" | "error";
   latencyMs: number;
@@ -13,6 +17,14 @@ interface AnalyticsHealth {
   lastFlushAt: string | null;
   streamLag: number;
   backpressure: boolean;
+}
+
+interface CronTimestamps {
+  lastFlushAt: string | null;
+  lastRescanAt: string | null;
+  lastWebhooksAt: string | null;
+  lastLinkHealthAt: string | null;
+  lastMaintenanceAt: string | null;
 }
 
 async function checkPostgres(): Promise<ServiceHealth> {
@@ -34,24 +46,47 @@ async function checkPostgres(): Promise<ServiceHealth> {
 async function checkRedisAndStream(): Promise<{
   service: ServiceHealth;
   analytics: AnalyticsHealth;
+  crons: CronTimestamps;
 }> {
   const start = performance.now();
   try {
-    const [pong, streamLag, lastFlushAt] = await Promise.all([
+    const [
+      pong,
+      streamLag,
+      lastFlushAt,
+      lastRescanAt,
+      lastWebhooksAt,
+      lastLinkHealthAt,
+      lastMaintenanceAt,
+    ] = await Promise.all([
       redis.ping(),
       redis.xlen(REDIS_KEYS.clicksStream).catch(() => 0),
       redis.get<string>(REDIS_KEYS.clicksLastFlushAt).catch(() => null),
+      redis.get<string>(REDIS_KEYS.rescanLastRunAt).catch(() => null),
+      redis.get<string>(REDIS_KEYS.webhooksLastRunAt).catch(() => null),
+      redis.get<string>(REDIS_KEYS.linkHealthLastRunAt).catch(() => null),
+      redis.get<string>(REDIS_KEYS.maintenanceLastRunAt).catch(() => null),
     ]);
     const lag = Number(streamLag) || 0;
+    const strOrNull = (v: unknown): string | null =>
+      typeof v === "string" ? v : null;
+
     return {
       service: {
         status: pong === "PONG" ? "ok" : "error",
         latencyMs: Math.round((performance.now() - start) * 100) / 100,
       },
       analytics: {
-        lastFlushAt: typeof lastFlushAt === "string" ? lastFlushAt : null,
+        lastFlushAt: strOrNull(lastFlushAt),
         streamLag: lag,
         backpressure: lag > ANALYTICS_CONFIG.backpressureStreamLength,
+      },
+      crons: {
+        lastFlushAt: strOrNull(lastFlushAt),
+        lastRescanAt: strOrNull(lastRescanAt),
+        lastWebhooksAt: strOrNull(lastWebhooksAt),
+        lastLinkHealthAt: strOrNull(lastLinkHealthAt),
+        lastMaintenanceAt: strOrNull(lastMaintenanceAt),
       },
     };
   } catch {
@@ -65,6 +100,13 @@ async function checkRedisAndStream(): Promise<{
         streamLag: 0,
         backpressure: false,
       },
+      crons: {
+        lastFlushAt: null,
+        lastRescanAt: null,
+        lastWebhooksAt: null,
+        lastLinkHealthAt: null,
+        lastMaintenanceAt: null,
+      },
     };
   }
 }
@@ -74,6 +116,25 @@ export async function GET() {
     checkPostgres(),
     checkRedisAndStream(),
   ]);
+
+  const dbState: ComponentState =
+    postgres.status === "ok"
+      ? postgres.latencyMs > 3_000
+        ? "degraded"
+        : "operational"
+      : "outage";
+  const redisState: ComponentState =
+    redisCheck.service.status === "ok"
+      ? redisCheck.service.latencyMs > 1_500
+        ? "degraded"
+        : "operational"
+      : "outage";
+  const analyticsState: ComponentState =
+    redisState === "outage"
+      ? "outage"
+      : redisCheck.analytics.backpressure
+        ? "degraded"
+        : "operational";
 
   const allHealthy =
     postgres.status === "ok" &&
@@ -91,6 +152,26 @@ export async function GET() {
         redis: redisCheck.service,
       },
       analytics: redisCheck.analytics,
+      components: {
+        redirectEdge: {
+          status: redisState === "outage" && dbState === "outage" ? "outage" : "operational",
+          canaryPath: "/health-canary",
+        },
+        database: {
+          status: dbState,
+          latencyMs: postgres.latencyMs,
+        },
+        redis: {
+          status: redisState,
+          latencyMs: redisCheck.service.latencyMs,
+        },
+        analyticsPipeline: {
+          status: analyticsState,
+          streamLag: redisCheck.analytics.streamLag,
+          backpressure: redisCheck.analytics.backpressure,
+        },
+      },
+      crons: redisCheck.crons,
     },
     {
       status: allHealthy ? 200 : 503,

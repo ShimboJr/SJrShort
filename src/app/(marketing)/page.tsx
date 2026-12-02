@@ -354,7 +354,7 @@ export default function HomePage() {
             >
               Ready to track clicks and customise your links?
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-base text-muted-foreground">
+            <p className="mx-auto mt-3 max-w-xl text-base text-foreground/80">
               Sign in with Google to save your link history, create custom
               aliases, and unlock analytics — or integrate directly with our
               REST API.

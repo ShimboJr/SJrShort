@@ -43,6 +43,13 @@
       "when": 1796228099978,
       "tag": "0005_smart_links_health",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796232323470,
+      "tag": "0006_p10_perf_indexes",
+      "breakpoints": true
     }
   ]
 }

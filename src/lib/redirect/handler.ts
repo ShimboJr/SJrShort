@@ -6,6 +6,7 @@ import {
   REDIS_KEYS,
 } from "@/lib/config";
 import { serverEnv } from "@/lib/env";
+import { recordRedirectSampledMetric } from "@/lib/observability/logger";
 import { redis } from "@/lib/redis";
 import { createEdgeResolver } from "./resolver";
 import {
@@ -124,6 +125,7 @@ export async function handleRedirectRequest(
   try {
     entry = await resolver.resolve(code);
   } catch {
+    recordRedirectSampledMetric(503, "5xx", now);
     return new Response("Service Unavailable", {
       status: 503,
       headers: {
@@ -135,6 +137,7 @@ export async function handleRedirectRequest(
   }
 
   if (!entry) {
+    recordRedirectSampledMetric(404, "404", now);
     return notFoundResponse();
   }
 
@@ -183,6 +186,7 @@ export async function handleRedirectRequest(
       Math.floor(now / 1000),
     );
     if (!isUnlocked) {
+      recordRedirectSampledMetric(302, "locked", now);
       return redirectResponse(`/unlock/${encodeURIComponent(code)}`, 302);
     }
   }
@@ -229,6 +233,7 @@ export async function handleRedirectRequest(
 
   // 6. Deep link HTML bridge (mobile OS with configured app URI) or normal redirect
   if (ruleEval.action === "deeplink" && ruleEval.deepLinkUri) {
+    recordRedirectSampledMetric(200, "deeplink", now);
     return deepLinkBridgeResponse(
       ruleEval.deepLinkUri,
       ruleEval.deepLinkFallback ?? ruleEval.destination,
@@ -236,5 +241,6 @@ export async function handleRedirectRequest(
   }
 
   const status = normalizeRedirectStatus(entry.t);
+  recordRedirectSampledMetric(status, "redirect", now);
   return redirectResponse(ruleEval.destination, status);
 }
