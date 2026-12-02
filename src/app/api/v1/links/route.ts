@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   authenticateV1Request,
@@ -20,8 +20,10 @@ import {
   type LinkSortField,
   type SortOrder,
 } from "@/lib/links/manage";
+import { prefillLinkTitleAsync } from "@/lib/links/title-fetcher";
 import { qrStyleSchema } from "@/lib/links/validation";
 import { checkCreateRateLimit } from "@/lib/ratelimit";
+import { linkRulesSchema } from "@/lib/redirect/rules-schema";
 import type { CachedLinkStatus } from "@/lib/redirect/types";
 import { verifyTurnstileToken } from "@/lib/safety/turnstile";
 import { dispatchWebhookEvent } from "@/lib/webhooks/delivery";
@@ -47,8 +49,14 @@ const createLinkBodySchema = z.object({
     .optional(),
   tags: z.array(z.string().trim().min(1).max(64)).max(20).optional(),
   tagIds: z.array(z.number().int().positive()).max(50).optional(),
-  expires_at: z.string().datetime({ offset: true }).optional(),
+  expires_at: z.string().optional(),
+  expiresAt: z.string().nullable().optional(),
   max_clicks: z.number().int().positive().max(100_000_000).optional(),
+  maxClicks: z.number().int().positive().max(100_000_000).nullable().optional(),
+  fallback_url: z.string().trim().max(2048).nullable().optional(),
+  fallbackUrl: z.string().trim().max(2048).nullable().optional(),
+  password: z.string().max(128).nullable().optional(),
+  rules: linkRulesSchema.nullable().optional(),
   qrStyle: qrStyleSchema.nullable().optional(),
 });
 
@@ -309,10 +317,13 @@ export async function POST(request: Request) {
       resolvedTagIds = [...new Set([...resolvedTagIds, ...byNameIds])];
     }
 
+    const rawExpires = parsed.data.expiresAt ?? parsed.data.expires_at ?? null;
     const expiresAt =
-      isAuthenticated && parsed.data.expires_at
-        ? new Date(parsed.data.expires_at)
-        : null;
+      isAuthenticated && rawExpires ? new Date(rawExpires) : null;
+    const rawMaxClicks =
+      parsed.data.maxClicks ?? parsed.data.max_clicks ?? null;
+    const rawFallbackUrl =
+      parsed.data.fallbackUrl ?? parsed.data.fallback_url ?? null;
 
     const created = await createLink({
       longUrl: parsed.data.url,
@@ -324,9 +335,18 @@ export async function POST(request: Request) {
       qrStyle: isAuthenticated ? parsed.data.qrStyle : null,
       expiresAt:
         expiresAt && !Number.isNaN(expiresAt.getTime()) ? expiresAt : null,
-      maxClicks: isAuthenticated ? (parsed.data.max_clicks ?? null) : null,
+      maxClicks: isAuthenticated ? rawMaxClicks : null,
+      fallbackUrl: isAuthenticated ? rawFallbackUrl : null,
+      password: isAuthenticated ? (parsed.data.password ?? null) : null,
+      rules: isAuthenticated ? (parsed.data.rules ?? null) : null,
       ipHash,
     });
+
+    if (isAuthenticated && !parsed.data.title?.trim()) {
+      after(async () => {
+        await prefillLinkTitleAsync(created.id, created.longUrl);
+      });
+    }
 
     if (isAuthenticated) {
       const fullDto = await getOwnerLinkById(auth.userId, created.id);

@@ -5,10 +5,20 @@ import {
   DEFAULT_REDIRECT_TYPE,
   REDIS_KEYS,
 } from "@/lib/config";
+import { serverEnv } from "@/lib/env";
 import { redis } from "@/lib/redis";
 import { createEdgeResolver } from "./resolver";
-import { applyRules } from "./rules";
+import {
+  buildDeepLinkBridgeHtml,
+  evaluateRulesForRequest,
+  type RuleEvaluationResult,
+} from "./rules";
 import type { CachedLinkEntry, LinkResolver } from "./types";
+import {
+  getUnlockCookieName,
+  parseCookieHeader,
+  verifyUnlockCookie,
+} from "./unlock-cookie";
 
 const ALLOWED_REDIRECT_SET = new Set<number>(ALLOWED_REDIRECT_TYPES);
 
@@ -22,15 +32,35 @@ export interface RedirectHandlerDeps {
   resolver?: LinkResolver;
   counterRedis?: ClickCounterRedis;
   scheduleAfter?: (task: () => void | Promise<void>) => void;
-  recordClick?: (entry: CachedLinkEntry, request: Request) => Promise<void>;
+  recordClick?: (
+    entry: CachedLinkEntry,
+    request: Request,
+    extra?: { abVariantIndex?: number },
+  ) => Promise<void>;
+  unlockSecret?: string;
   now?: number;
 }
 
-function redirectResponse(location: string, status: number = DEFAULT_REDIRECT_TYPE): Response {
+function redirectResponse(
+  location: string,
+  status: number = DEFAULT_REDIRECT_TYPE,
+): Response {
   return new Response(null, {
     status,
     headers: {
       Location: location,
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+}
+
+function deepLinkBridgeResponse(appUri: string, fallbackUrl: string): Response {
+  const html = buildDeepLinkBridgeHtml(appUri, fallbackUrl);
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex",
     },
@@ -54,7 +84,15 @@ function normalizeRedirectStatus(status: number): number {
 
 /**
  * Core Edge redirect handler shared by `GET` and `HEAD` in `src/app/[code]/route.ts`.
- * Strictly Edge-safe and fully dependency-injectable for unit & integration tests.
+ * Strictly Edge-safe: zero Postgres drivers, zero network calls for rules or cookies.
+ *
+ * Evaluation order:
+ *   1. Lifecycle status (`disabled`, `blocked`/`flagged`, `archived`)
+ *   2. Expiry (`expires_at`) & schedule window (`rules.schedule`)
+ *   3. Password gate (Web Crypto HMAC cookie verification — no DB)
+ *   4. Click cap (`INCR cc:{id}` only when `m` is set; HEAD never increments)
+ *   5. Geo -> Device -> Language -> A/B -> Deep Link -> Append UTM -> Default URL
+ *   6. Fire-and-forget click stream push (`XADD clicks`) with A/B variant tag
  */
 export async function handleRedirectRequest(
   request: Request,
@@ -72,7 +110,14 @@ export async function handleRedirectRequest(
   const counterRedis: ClickCounterRedis = deps.counterRedis ?? redis;
   const recordClick =
     deps.recordClick ??
-    ((entry: CachedLinkEntry, req: Request) => recordClickEvent(entry, req));
+    ((
+      entry: CachedLinkEntry,
+      req: Request,
+      extra?: { abVariantIndex?: number },
+    ) =>
+      recordClickEvent(entry, req, {
+        abVariantIndex: extra?.abVariantIndex,
+      }));
   const now = deps.now ?? Date.now();
 
   let entry: CachedLinkEntry | null;
@@ -93,7 +138,7 @@ export async function handleRedirectRequest(
     return notFoundResponse();
   }
 
-  // 2. Evaluate lifecycle status.
+  // 2. Lifecycle status
   if (entry.s === "disabled") {
     return redirectResponse("/disabled", 302);
   }
@@ -111,9 +156,35 @@ export async function handleRedirectRequest(
     return redirectResponse(expiredLocation, 302);
   }
 
-  // 3. Password gate (UI & verification implemented in P09).
+  // Evaluate pure rules early for schedule window (no DB, no network, ~0.01ms)
+  const ruleEval: RuleEvaluationResult = evaluateRulesForRequest(
+    entry,
+    request,
+    { now },
+  );
+
+  if (ruleEval.action === "expired") {
+    return redirectResponse(ruleEval.destination, 302);
+  }
+
+  // 3. Password gate — verify HMAC-signed HttpOnly cookie using Web Crypto
   if (entry.p) {
-    return redirectResponse(`/unlock/${encodeURIComponent(code)}`, 302);
+    const cookieName = getUnlockCookieName(code);
+    const cookieValue = parseCookieHeader(
+      request.headers.get("cookie"),
+      cookieName,
+    );
+    const secret = deps.unlockSecret ?? serverEnv.AUTH_SECRET;
+    const isUnlocked = await verifyUnlockCookie(
+      cookieValue,
+      code,
+      entry.id,
+      secret,
+      Math.floor(now / 1000),
+    );
+    if (!isUnlocked) {
+      return redirectResponse(`/unlock/${encodeURIComponent(code)}`, 302);
+    }
   }
 
   // 4. Max-clicks cap (`cc:{id}`). HEAD must NOT increment or count as a click.
@@ -137,15 +208,13 @@ export async function handleRedirectRequest(
     }
   }
 
-  // 5. Apply targeting rules (hook for P09; currently returns default URL).
-  const destination = applyRules(entry, request);
-  const status = normalizeRedirectStatus(entry.t);
-
-  // 6. Fire-and-forget click event logging for GET only (never HEAD).
+  // 5. Fire-and-forget click event logging for GET only (never HEAD).
   if (deps.method === "GET") {
     const logTask = async () => {
       try {
-        await recordClick(entry, request);
+        await recordClick(entry, request, {
+          abVariantIndex: ruleEval.abVariantIndex,
+        });
       } catch {
         // Analytics failure must never affect the redirect.
       }
@@ -158,6 +227,14 @@ export async function handleRedirectRequest(
     }
   }
 
-  return redirectResponse(destination, status);
-}
+  // 6. Deep link HTML bridge (mobile OS with configured app URI) or normal redirect
+  if (ruleEval.action === "deeplink" && ruleEval.deepLinkUri) {
+    return deepLinkBridgeResponse(
+      ruleEval.deepLinkUri,
+      ruleEval.deepLinkFallback ?? ruleEval.destination,
+    );
+  }
 
+  const status = normalizeRedirectStatus(entry.t);
+  return redirectResponse(ruleEval.destination, status);
+}

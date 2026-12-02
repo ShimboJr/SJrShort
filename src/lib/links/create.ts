@@ -13,10 +13,13 @@ import {
   linkTags,
   tags,
   type LinkQrStyle,
+  type LinkRules,
 } from "@/lib/db";
 import { serverEnv } from "@/lib/env";
 import { randomBase64Url, sha256Hex } from "@/lib/http/crypto";
+import { hashLinkPassword, validateLinkPasswordInput } from "@/lib/links/password";
 import { toCachedLinkEntry } from "@/lib/redirect/cache";
+import { validateLinkRules } from "@/lib/redirect/rules-schema";
 import type { CachedLinkEntry } from "@/lib/redirect/types";
 import { redis } from "@/lib/redis";
 import { writeAuditLog } from "@/lib/safety/audit";
@@ -52,6 +55,9 @@ export interface CreateLinkInput {
   qrStyle?: LinkQrStyle | null;
   expiresAt?: Date | null;
   maxClicks?: number | null;
+  fallbackUrl?: string | null;
+  password?: string | null;
+  rules?: LinkRules | null;
   ipHash: string;
   domainId?: number | null;
   redirectType?: number;
@@ -78,6 +84,9 @@ export interface InsertLinkRowInput {
   qrStyle?: LinkQrStyle | null;
   expiresAt?: Date | null;
   maxClicks?: number | null;
+  fallbackUrl?: string | null;
+  passwordHash?: string | null;
+  rules?: LinkRules | null;
   redirectType: number;
   isCustomAlias: boolean;
   createdIpHash: string;
@@ -95,7 +104,7 @@ export interface InsertedLinkRow {
   expiresAt: Date | null;
   maxClicks: number | null;
   passwordHash: string | null;
-  rules: null;
+  rules: LinkRules | null;
   fallbackUrl: string | null;
   createdAt: Date;
 }
@@ -126,6 +135,9 @@ async function defaultInsertLink(
       qrStyle: row.qrStyle ?? null,
       expiresAt: row.expiresAt ?? null,
       maxClicks: row.maxClicks ?? null,
+      fallbackUrl: row.fallbackUrl ?? null,
+      passwordHash: row.passwordHash ?? null,
+      rules: row.rules ?? null,
       redirectType: row.redirectType,
       isCustomAlias: row.isCustomAlias,
       createdIpHash: row.createdIpHash,
@@ -143,6 +155,7 @@ async function defaultInsertLink(
       expiresAt: links.expiresAt,
       maxClicks: links.maxClicks,
       passwordHash: links.passwordHash,
+      rules: links.rules,
       fallbackUrl: links.fallbackUrl,
       createdAt: links.createdAt,
     });
@@ -152,10 +165,7 @@ async function defaultInsertLink(
     return null;
   }
 
-  return {
-    ...first,
-    rules: null,
-  };
+  return first;
 }
 
 async function defaultCacheLink(
@@ -261,6 +271,37 @@ export async function createLink(
   const qrStyle = ownerId && input.qrStyle ? input.qrStyle : null;
   const expiresAt = ownerId && input.expiresAt ? input.expiresAt : null;
   const maxClicks = ownerId && input.maxClicks ? input.maxClicks : null;
+  let fallbackUrl: string | null = null;
+  if (ownerId && input.fallbackUrl?.trim()) {
+    const fbCheck = await validateUrl(input.fallbackUrl.trim());
+    if (!fbCheck.ok) {
+      throw new LinkServiceError(
+        fbCheck.code,
+        `Fallback URL: ${fbCheck.message}`,
+        400,
+      );
+    }
+    fallbackUrl = fbCheck.url;
+  }
+
+  let passwordHash: string | null = null;
+  if (ownerId && input.password) {
+    const pwErr = validateLinkPasswordInput(input.password);
+    if (pwErr) {
+      throw new LinkServiceError("INVALID_PASSWORD", pwErr, 400);
+    }
+    passwordHash = await hashLinkPassword(input.password);
+  }
+
+  let validatedRules: LinkRules | null = null;
+  if (ownerId && input.rules !== undefined && input.rules !== null) {
+    const rulesRes = await validateLinkRules(input.rules, { baseUrl });
+    if (!rulesRes.ok) {
+      throw new LinkServiceError(rulesRes.code, rulesRes.message, 400);
+    }
+    validatedRules = rulesRes.rules;
+  }
+
   const redirectType = input.redirectType ?? DEFAULT_REDIRECT_TYPE;
   const domainId = input.domainId ?? null;
 
@@ -278,6 +319,9 @@ export async function createLink(
       qrStyle,
       expiresAt,
       maxClicks,
+      fallbackUrl,
+      passwordHash,
+      rules: validatedRules,
       redirectType,
       isCustomAlias: true,
       createdIpHash: input.ipHash,
@@ -306,6 +350,9 @@ export async function createLink(
         qrStyle,
         expiresAt,
         maxClicks,
+        fallbackUrl,
+        passwordHash,
+        rules: validatedRules,
         redirectType,
         isCustomAlias: false,
         createdIpHash: input.ipHash,

@@ -27,6 +27,7 @@ import {
 } from "@/lib/db";
 import { serverEnv } from "@/lib/env";
 import { toCachedLinkEntry } from "@/lib/redirect/cache";
+import { validateLinkRules } from "@/lib/redirect/rules-schema";
 import type { CachedLinkStatus } from "@/lib/redirect/types";
 import { redis } from "@/lib/redis";
 import { writeAuditLog } from "@/lib/safety/audit";
@@ -36,6 +37,7 @@ import {
 } from "@/lib/safety/provider";
 import { validateDestination } from "@/lib/url/validate";
 import { LinkServiceError } from "./create";
+import { hashLinkPassword, validateLinkPasswordInput } from "./password";
 
 export interface TagSummary {
   id: number;
@@ -56,9 +58,14 @@ export interface DashboardLinkDto {
   clickCount: number;
   lastClickAt: string | null;
   safetyStatus: "unknown" | "safe" | "flagged" | "malicious";
+  health: "unknown" | "healthy" | "broken";
+  healthFailures: number;
+  healthCheckedAt: string | null;
   qrStyle: LinkQrStyle | null;
   expiresAt: string | null;
   maxClicks: number | null;
+  fallbackUrl: string | null;
+  rules: LinkRules | null;
   hasPassword: boolean;
   createdAt: string;
   updatedAt: string;
@@ -122,6 +129,9 @@ interface SelectedLinkRow {
   clickCount: number;
   lastClickAt: Date | null;
   safetyStatus: "unknown" | "safe" | "flagged" | "malicious";
+  health: "unknown" | "healthy" | "broken";
+  healthFailures: number;
+  healthCheckedAt: Date | null;
   qrStyle: LinkQrStyle | null;
   expiresAt: Date | null;
   maxClicks: number | null;
@@ -145,6 +155,9 @@ const LINK_SELECT_FIELDS = {
   clickCount: links.clickCount,
   lastClickAt: links.lastClickAt,
   safetyStatus: links.safetyStatus,
+  health: links.health,
+  healthFailures: links.healthFailures,
+  healthCheckedAt: links.healthCheckedAt,
   qrStyle: links.qrStyle,
   expiresAt: links.expiresAt,
   maxClicks: links.maxClicks,
@@ -176,9 +189,16 @@ function toDashboardLinkDto(
     clickCount: row.clickCount,
     lastClickAt: row.lastClickAt ? row.lastClickAt.toISOString() : null,
     safetyStatus: row.safetyStatus,
+    health: row.health,
+    healthFailures: row.healthFailures,
+    healthCheckedAt: row.healthCheckedAt
+      ? row.healthCheckedAt.toISOString()
+      : null,
     qrStyle: row.qrStyle,
     expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
     maxClicks: row.maxClicks,
+    fallbackUrl: row.fallbackUrl,
+    rules: row.rules,
     hasPassword: Boolean(row.passwordHash),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -408,6 +428,12 @@ export interface UpdateOwnerLinkInput {
   alias?: string;
   tagIds?: number[];
   qrStyle?: LinkQrStyle | null;
+  expiresAt?: Date | null;
+  maxClicks?: number | null;
+  fallbackUrl?: string | null;
+  /** String sets/replaces password; `null` clears password; `undefined` leaves unchanged. */
+  password?: string | null;
+  rules?: LinkRules | null;
 }
 
 export async function updateOwnerLink(
@@ -520,6 +546,60 @@ export async function updateOwnerLink(
   const nextQrStyle =
     input.qrStyle !== undefined ? input.qrStyle : existing.qrStyle;
 
+  const nextExpiresAt =
+    input.expiresAt !== undefined ? input.expiresAt : existing.expiresAt;
+  const nextMaxClicks =
+    input.maxClicks !== undefined ? input.maxClicks : existing.maxClicks;
+
+  let nextFallbackUrl = existing.fallbackUrl;
+  if (input.fallbackUrl !== undefined) {
+    if (input.fallbackUrl === null || input.fallbackUrl.trim() === "") {
+      nextFallbackUrl = null;
+    } else {
+      const fbCheck = await validateDestination(input.fallbackUrl.trim(), {
+        baseUrl: serverEnv.BASE_URL,
+      });
+      if (!fbCheck.ok) {
+        throw new LinkServiceError(
+          fbCheck.code,
+          `Fallback URL: ${fbCheck.message}`,
+          400,
+        );
+      }
+      nextFallbackUrl = fbCheck.url;
+    }
+  }
+
+  let nextPasswordHash = existing.passwordHash;
+  if (input.password !== undefined) {
+    if (input.password === null || input.password === "") {
+      nextPasswordHash = null;
+    } else {
+      const pwErr = validateLinkPasswordInput(input.password);
+      if (pwErr) {
+        throw new LinkServiceError("INVALID_PASSWORD", pwErr, 400);
+      }
+      nextPasswordHash = await hashLinkPassword(input.password);
+    }
+  }
+
+  let nextRules = existing.rules;
+  if (input.rules !== undefined) {
+    const validatedRules = await validateLinkRules(input.rules, {
+      baseUrl: serverEnv.BASE_URL,
+    });
+    if (!validatedRules.ok) {
+      throw new LinkServiceError(
+        validatedRules.code,
+        validatedRules.message,
+        400,
+      );
+    }
+    nextRules = validatedRules.rules;
+  }
+
+  const destinationChanged = nextLongUrl !== existing.longUrl;
+
   let updatedRow: SelectedLinkRow;
   try {
     const updated = await db
@@ -533,8 +613,14 @@ export async function updateOwnerLink(
         isCustomAlias: nextIsCustomAlias,
         aliasChangedAt: nextAliasChangedAt,
         qrStyle: nextQrStyle,
+        expiresAt: nextExpiresAt,
+        maxClicks: nextMaxClicks,
+        fallbackUrl: nextFallbackUrl,
+        passwordHash: nextPasswordHash,
+        rules: nextRules,
         safetyStatus: nextSafetyStatus,
         ...(nextSafetyCheckedAt ? { safetyCheckedAt: nextSafetyCheckedAt } : {}),
+        ...(destinationChanged ? { health: "unknown", healthFailures: 0 } : {}),
         updatedAt: new Date(),
       })
       .where(and(eq(links.id, linkId), eq(links.ownerId, userId)))
@@ -590,6 +676,9 @@ export async function updateOwnerLink(
     pipeline.set(REDIS_KEYS.notFound(existing.code), "1", {
       ex: CACHE_TTLS.redisNotFoundSeconds,
     });
+  }
+  if (existing.maxClicks !== null && nextMaxClicks === null) {
+    pipeline.del(REDIS_KEYS.clickCounter(updatedRow.id));
   }
   pipeline.set(REDIS_KEYS.link(updatedRow.code), entry, {
     ex: CACHE_TTLS.redisLinkSeconds,

@@ -74,6 +74,11 @@ export const RESERVED_CODES_LIST = [
   "internal",
   "cron",
   "webhooks",
+  "bot",
+  "unlock",
+  "blocked",
+  "expired",
+  "disabled",
 ] as const;
 
 export const RESERVED_CODES: ReadonlySet<string> = new Set(RESERVED_CODES_LIST);
@@ -238,6 +243,34 @@ export const ANALYTICS_CONFIG = {
   milestones: [100, 1_000, 10_000, 100_000] as readonly number[],
 } as const;
 
+export const LINK_RULES_CONFIG = {
+  maxRulesPerType: 10,
+  maxSerializedBytes: 4096,
+  minPasswordLength: 4,
+  maxPasswordLength: 128,
+  unlockCookieTtlSeconds: 60 * 60, // 1 hour
+  unlockAttemptsPerMinute: 5,
+  unlockLockoutBaseSeconds: 30,
+  unlockLockoutMaxSeconds: 3600,
+} as const;
+
+export const BULK_IMPORT_CONFIG = {
+  maxRows: 1_000,
+  chunkSize: 100,
+  maxFileBytes: 5 * 1024 * 1024, // 5 MB
+  rowIdempotencyTtlSeconds: 60 * 60 * 24, // 24 hours
+  importsPerHour: 10,
+} as const;
+
+export const LINK_HEALTH_CONFIG = {
+  titleFetchTimeoutMs: 3_000,
+  titleFetchMaxBytes: 512 * 1024, // 512 KB
+  titleFetchMaxRedirects: 3,
+  healthMaxPerRun: 100,
+  healthFailureThreshold: 3,
+  healthTimeoutMs: 5_000,
+} as const;
+
 export const REDIS_KEYS = {
   link: (code: string) => `l:${code}`,
   notFound: (code: string) => `l404:${code}`,
@@ -271,5 +304,12 @@ export const REDIS_KEYS = {
     `idemp:${userId}:${keyHash}`,
   webhookRetryQueue: "webhooks:retry:zset",
   webhooksLastRunAt: "cron:webhooks:last_run_at",
+  unlockFailures: (ipHash: string, code: string) =>
+    `unlock:fail:${ipHash}:${code}`,
+  unlockLockoutUntil: (ipHash: string, code: string) =>
+    `unlock:lock:${ipHash}:${code}`,
+  importRowIdempotency: (userId: string, rowHash: string) =>
+    `import:row:${userId}:${rowHash}`,
+  linkHealthLastRunAt: "cron:link_health:last_run_at",
 } as const;
 

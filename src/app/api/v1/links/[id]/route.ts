@@ -15,6 +15,7 @@ import { LinkServiceError } from "@/lib/links/create";
 import { deleteLink } from "@/lib/links/delete";
 import { getOwnerLinkById, updateOwnerLink } from "@/lib/links/manage";
 import { qrStyleSchema } from "@/lib/links/validation";
+import { linkRulesSchema } from "@/lib/redirect/rules-schema";
 
 export const runtime = "nodejs";
 
@@ -34,6 +35,14 @@ const patchLinkBodySchema = z
     tags: z.array(z.string().trim().min(1).max(64)).max(20).optional(),
     tagIds: z.array(z.number().int().positive()).max(50).optional(),
     qrStyle: qrStyleSchema.nullable().optional(),
+    expiresAt: z.string().nullable().optional(),
+    expires_at: z.string().nullable().optional(),
+    maxClicks: z.number().int().positive().max(100_000_000).nullable().optional(),
+    max_clicks: z.number().int().positive().max(100_000_000).nullable().optional(),
+    fallbackUrl: z.string().trim().max(2048).nullable().optional(),
+    fallback_url: z.string().trim().max(2048).nullable().optional(),
+    password: z.string().max(128).nullable().optional(),
+    rules: linkRulesSchema.nullable().optional(),
   })
   .strict();
 
@@ -151,6 +160,37 @@ export async function PATCH(request: Request, context: RouteContext) {
       nextTagIds = await resolveOrCreateOwnerTagIds(auth.userId, parsed.data.tags);
     }
 
+    const rawExpires =
+      parsed.data.expiresAt !== undefined
+        ? parsed.data.expiresAt
+        : parsed.data.expires_at;
+    let parsedExpiresAt: Date | null | undefined;
+    if (rawExpires !== undefined) {
+      if (rawExpires === null || rawExpires === "") {
+        parsedExpiresAt = null;
+      } else {
+        const d = new Date(rawExpires);
+        if (Number.isNaN(d.getTime())) {
+          return apiErrorResponse(
+            "INVALID_REQUEST",
+            "expiresAt must be a valid ISO-8601 date-time.",
+            400,
+            auth.responseHeaders,
+          );
+        }
+        parsedExpiresAt = d;
+      }
+    }
+
+    const rawMaxClicks =
+      parsed.data.maxClicks !== undefined
+        ? parsed.data.maxClicks
+        : parsed.data.max_clicks;
+    const rawFallbackUrl =
+      parsed.data.fallbackUrl !== undefined
+        ? parsed.data.fallbackUrl
+        : parsed.data.fallback_url;
+
     const updated = await updateOwnerLink(auth.userId, resolved.id, {
       longUrl:
         parsed.data.longUrl ?? parsed.data.long_url ?? parsed.data.url,
@@ -160,6 +200,11 @@ export async function PATCH(request: Request, context: RouteContext) {
       alias: parsed.data.alias,
       tagIds: nextTagIds,
       qrStyle: parsed.data.qrStyle,
+      expiresAt: parsedExpiresAt,
+      maxClicks: rawMaxClicks,
+      fallbackUrl: rawFallbackUrl,
+      password: parsed.data.password,
+      rules: parsed.data.rules,
     });
 
     const responseBody =

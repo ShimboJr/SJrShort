@@ -36,6 +36,13 @@
       "when": 1796223598382,
       "tag": "0004_api_keys_and_webhooks",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796228099978,
+      "tag": "0005_smart_links_health",
+      "breakpoints": true
     }
   ]
 }

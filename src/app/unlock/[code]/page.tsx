@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InterstitialShell } from "@/components/interstitial-shell";
+import { UnlockLinkForm } from "@/components/unlock-link-form";
 
 export const metadata: Metadata = {
   title: "Password required",
@@ -19,32 +20,9 @@ export default async function UnlockLinkPage({ params }: UnlockPageProps) {
       variant="unlock"
       eyebrow="Protected link"
       title="Enter password to continue"
-      description={`Link "${code}" is protected with a password. Password unlocking will be enabled in an upcoming release.`}
+      description={`Link "${code}" is password-protected. Enter the password below to unlock access.`}
     >
-      <form className="space-y-3 text-left">
-        <div>
-          <label
-            htmlFor="unlock-password"
-            className="block text-xs font-medium text-muted-foreground"
-          >
-            Link password
-          </label>
-          <input
-            id="unlock-password"
-            type="password"
-            disabled
-            placeholder="Password unlock coming soon"
-            className="mt-1.5 h-11 w-full cursor-not-allowed rounded-[8px] border border-input bg-background px-3.5 text-sm opacity-65"
-          />
-        </div>
-        <button
-          type="button"
-          disabled
-          className="h-11 w-full cursor-not-allowed rounded-[8px] bg-primary text-sm font-semibold text-primary-foreground opacity-55"
-        >
-          Unlock link
-        </button>
-      </form>
+      <UnlockLinkForm code={code} />
       <div className="mt-4">
         <Link
           href="/"

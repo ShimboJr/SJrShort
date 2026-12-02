@@ -1,6 +1,12 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import type { Actor } from "@/lib/auth/actor";
-import { API_KEY_CONFIG, RATE_LIMITS, REDIS_KEYS } from "@/lib/config";
+import {
+  API_KEY_CONFIG,
+  BULK_IMPORT_CONFIG,
+  LINK_RULES_CONFIG,
+  RATE_LIMITS,
+  REDIS_KEYS,
+} from "@/lib/config";
 import { getRedis } from "@/lib/redis";
 
 export interface RateLimitCheckOutcome {
@@ -33,6 +39,8 @@ interface CreateLimiters {
   apiKeyMinute: RateLimiterLike;
   apiKeyDay: RateLimiterLike;
   keyCreateHour: RateLimiterLike;
+  unlockMinute: RateLimiterLike;
+  bulkImportHour: RateLimiterLike;
 }
 
 let cachedLimiters: CreateLimiters | undefined;
@@ -114,15 +122,52 @@ function getCreateLimiters(): CreateLimiters {
         limiter: Ratelimit.slidingWindow(20, "1 h"),
         prefix: `${REDIS_KEYS.rateLimitPrefix}:keycreate:user:h`,
       }),
+      unlockMinute: new Ratelimit({
+        redis: client,
+        limiter: Ratelimit.slidingWindow(
+          LINK_RULES_CONFIG.unlockAttemptsPerMinute,
+          "1 m",
+        ),
+        prefix: `${REDIS_KEYS.rateLimitPrefix}:unlock:m`,
+      }),
+      bulkImportHour: new Ratelimit({
+        redis: client,
+        limiter: Ratelimit.slidingWindow(
+          BULK_IMPORT_CONFIG.importsPerHour,
+          "1 h",
+        ),
+        prefix: `${REDIS_KEYS.rateLimitPrefix}:import:user:h`,
+      }),
     };
   }
   return cachedLimiters;
 }
 
+function toOutcome(
+  res: { success: boolean; limit: number; remaining: number; reset: number },
+  now: number,
+): RateLimitCheckOutcome {
+  if (!res.success) {
+    return {
+      allowed: false,
+      limit: res.limit,
+      remaining: 0,
+      reset: res.reset,
+      retryAfterSeconds: Math.max(1, Math.ceil((res.reset - now) / 1000)),
+    };
+  }
+  return {
+    allowed: true,
+    limit: res.limit,
+    remaining: res.remaining,
+    reset: res.reset,
+    retryAfterSeconds: 0,
+  };
+}
+
 /**
- * Enforces both per-minute and per-hour sliding-window rate limits for link
- * creation. Anonymous callers are keyed by `ipHash` (never raw IP); signed-in
- * callers are keyed by `userId`.
+ * Enforces both per-minute and per-hour creation limits for anonymous (by IP hash)
+ * and authenticated (by user id) callers.
  */
 export async function checkCreateRateLimit(
   actor: Actor,
@@ -134,10 +179,11 @@ export async function checkCreateRateLimit(
   },
 ): Promise<RateLimitCheckOutcome> {
   const now = deps?.now ?? Date.now();
+  const identifier = actor.type === "user" ? actor.userId : ipHash;
+
   const limiters =
     deps?.minuteLimiter && deps?.hourLimiter ? null : getCreateLimiters();
 
-  const identifier = actor.type === "user" ? actor.userId : ipHash;
   const minuteLimiter =
     deps?.minuteLimiter ??
     (actor.type === "user" ? limiters!.userMinute : limiters!.anonMinute);
@@ -175,110 +221,38 @@ export async function checkCreateRateLimit(
   };
 }
 
-/**
- * Enforces the 1-per-hour account data export rate limit per user.
- */
 export async function checkExportRateLimit(
   userId: string,
-  deps?: {
-    limiter?: RateLimiterLike;
-    now?: number;
-  },
+  deps?: { limiter?: RateLimiterLike; now?: number },
 ): Promise<RateLimitCheckOutcome> {
   const now = deps?.now ?? Date.now();
   const limiter = deps?.limiter ?? getCreateLimiters().exportHour;
-  const res = await limiter.limit(userId);
-
-  if (!res.success) {
-    return {
-      allowed: false,
-      limit: res.limit,
-      remaining: 0,
-      reset: res.reset,
-      retryAfterSeconds: Math.max(1, Math.ceil((res.reset - now) / 1000)),
-    };
-  }
-
-  return {
-    allowed: true,
-    limit: res.limit,
-    remaining: res.remaining,
-    reset: res.reset,
-    retryAfterSeconds: 0,
-  };
+  return toOutcome(await limiter.limit(userId), now);
 }
 
-/**
- * Enforces an abuse-report rate limit (10 reports/hour per hashed IP).
- */
 export async function checkReportRateLimit(
   ipHash: string,
-  deps?: {
-    limiter?: RateLimiterLike;
-    now?: number;
-  },
+  deps?: { limiter?: RateLimiterLike; now?: number },
 ): Promise<RateLimitCheckOutcome> {
   const now = deps?.now ?? Date.now();
   const limiter = deps?.limiter ?? getCreateLimiters().reportHour;
-  const res = await limiter.limit(ipHash);
-
-  if (!res.success) {
-    return {
-      allowed: false,
-      limit: res.limit,
-      remaining: 0,
-      reset: res.reset,
-      retryAfterSeconds: Math.max(1, Math.ceil((res.reset - now) / 1000)),
-    };
-  }
-
-  return {
-    allowed: true,
-    limit: res.limit,
-    remaining: res.remaining,
-    reset: res.reset,
-    retryAfterSeconds: 0,
-  };
+  return toOutcome(await limiter.limit(ipHash), now);
 }
 
-/**
- * Enforces an alias availability check rate limit (60 checks/min per user).
- */
 export async function checkAliasRateLimit(
   userId: string,
-  deps?: {
-    limiter?: RateLimiterLike;
-    now?: number;
-  },
+  deps?: { limiter?: RateLimiterLike; now?: number },
 ): Promise<RateLimitCheckOutcome> {
   const now = deps?.now ?? Date.now();
   const limiter = deps?.limiter ?? getCreateLimiters().aliasCheckMinute;
-  const res = await limiter.limit(userId);
-
-  if (!res.success) {
-    return {
-      allowed: false,
-      limit: res.limit,
-      remaining: 0,
-      reset: res.reset,
-      retryAfterSeconds: Math.max(1, Math.ceil((res.reset - now) / 1000)),
-    };
-  }
-
-  return {
-    allowed: true,
-    limit: res.limit,
-    remaining: res.remaining,
-    reset: res.reset,
-    retryAfterSeconds: 0,
-  };
+  return toOutcome(await limiter.limit(userId), now);
 }
 
 /**
- * Enforces per-key public API rate limits (60/min and 5,000/day by default).
+ * Enforces API key rate limits (60/min and 5,000/day per key).
  */
 export async function checkApiKeyRateLimit(
-  apiKeyId: number | string,
+  apiKeyId: number,
   deps?: {
     minuteLimiter?: RateLimiterLike;
     dayLimiter?: RateLimiterLike;
@@ -286,16 +260,16 @@ export async function checkApiKeyRateLimit(
   },
 ): Promise<RateLimitCheckOutcome> {
   const now = deps?.now ?? Date.now();
+  const identifier = `key:${apiKeyId}`;
   const limiters =
     deps?.minuteLimiter && deps?.dayLimiter ? null : getCreateLimiters();
 
-  const id = String(apiKeyId);
   const minuteLimiter = deps?.minuteLimiter ?? limiters!.apiKeyMinute;
   const dayLimiter = deps?.dayLimiter ?? limiters!.apiKeyDay;
 
   const [minRes, dayRes] = await Promise.all([
-    minuteLimiter.limit(id),
-    dayLimiter.limit(id),
+    minuteLimiter.limit(identifier),
+    dayLimiter.limit(identifier),
   ]);
 
   if (!minRes.success || !dayRes.success) {
@@ -304,7 +278,6 @@ export async function checkApiKeyRateLimit(
         ? dayRes
         : minRes
       : dayRes;
-
     return {
       allowed: false,
       limit: blocked.limit,
@@ -329,55 +302,33 @@ export async function checkKeyCreateRateLimit(
 ): Promise<RateLimitCheckOutcome> {
   const now = deps?.now ?? Date.now();
   const limiter = deps?.limiter ?? getCreateLimiters().keyCreateHour;
-  const res = await limiter.limit(userId);
-  if (!res.success) {
-    return {
-      allowed: false,
-      limit: res.limit,
-      remaining: 0,
-      reset: res.reset,
-      retryAfterSeconds: Math.max(1, Math.ceil((res.reset - now) / 1000)),
-    };
-  }
-  return {
-    allowed: true,
-    limit: res.limit,
-    remaining: res.remaining,
-    reset: res.reset,
-    retryAfterSeconds: 0,
-  };
+  return toOutcome(await limiter.limit(userId), now);
 }
 
-/**
- * Enforces a link-claim rate limit (20 batch claim calls/hour per user).
- */
 export async function checkClaimRateLimit(
   userId: string,
-  deps?: {
-    limiter?: RateLimiterLike;
-    now?: number;
-  },
+  deps?: { limiter?: RateLimiterLike; now?: number },
 ): Promise<RateLimitCheckOutcome> {
   const now = deps?.now ?? Date.now();
   const limiter = deps?.limiter ?? getCreateLimiters().claimHour;
-  const res = await limiter.limit(userId);
-
-  if (!res.success) {
-    return {
-      allowed: false,
-      limit: res.limit,
-      remaining: 0,
-      reset: res.reset,
-      retryAfterSeconds: Math.max(1, Math.ceil((res.reset - now) / 1000)),
-    };
-  }
-
-  return {
-    allowed: true,
-    limit: res.limit,
-    remaining: res.remaining,
-    reset: res.reset,
-    retryAfterSeconds: 0,
-  };
+  return toOutcome(await limiter.limit(userId), now);
 }
 
+export async function checkUnlockRateLimit(
+  ipHash: string,
+  code: string,
+  deps?: { limiter?: RateLimiterLike; now?: number },
+): Promise<RateLimitCheckOutcome> {
+  const now = deps?.now ?? Date.now();
+  const limiter = deps?.limiter ?? getCreateLimiters().unlockMinute;
+  return toOutcome(await limiter.limit(`${ipHash}:${code}`), now);
+}
+
+export async function checkBulkImportRateLimit(
+  userId: string,
+  deps?: { limiter?: RateLimiterLike; now?: number },
+): Promise<RateLimitCheckOutcome> {
+  const now = deps?.now ?? Date.now();
+  const limiter = deps?.limiter ?? getCreateLimiters().bulkImportHour;
+  return toOutcome(await limiter.limit(userId), now);
+}

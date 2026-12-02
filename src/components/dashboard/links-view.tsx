@@ -14,11 +14,13 @@ import {
 } from "@tanstack/react-table";
 import {
   AlertCircle,
+  AlertTriangle,
   Archive,
   ArchiveRestore,
   BarChart3,
   Check,
   Copy,
+  Download,
   ExternalLink,
   Loader2,
   MoreHorizontal,
@@ -30,6 +32,7 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -582,12 +585,32 @@ export function LinksView() {
       columnHelper.accessor("status", {
         header: "Status",
         cell: ({ row }) => (
-          <Badge
-            variant="outline"
-            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${getStatusBadgeClass(row.original.status)}`}
-          >
-            {row.original.status}
-          </Badge>
+          <div className="flex flex-col items-start gap-1">
+            <Badge
+              variant="outline"
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${getStatusBadgeClass(row.original.status)}`}
+            >
+              {row.original.status}
+            </Badge>
+            {row.original.health === "broken" && (
+              <div className="flex items-center gap-1.5">
+                <Badge
+                  variant="outline"
+                  className="gap-1 rounded-full border-amber-500/40 bg-amber-500/10 px-2 py-0 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+                >
+                  <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                  Broken
+                </Badge>
+                <button
+                  type="button"
+                  onClick={() => openEditSheet(row.original)}
+                  className="text-[11px] font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  Fix destination
+                </button>
+              </div>
+            )}
+          </div>
         ),
       }),
       columnHelper.display({
@@ -747,6 +770,36 @@ export function LinksView() {
               <span>Claim {claimableLinks.length} browser link(s)</span>
             </Button>
           ) : null}
+          <Link
+            href="/dashboard/import"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+          >
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            Import CSV
+          </Link>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void fetch("/api/v1/links/export?format=csv")
+                .then((r) => r.blob())
+                .then((blob) => {
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "sjr-links.csv";
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(url);
+                });
+            }}
+            className="h-9 gap-1.5 rounded-[8px] text-xs font-medium"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Export CSV
+          </Button>
         </div>
       </div>
 
@@ -1096,6 +1149,24 @@ export function LinksView() {
                         <p className="truncate font-semibold text-foreground">
                           {item.title || item.code}
                         </p>
+                        {item.health === "broken" && (
+                          <div className="mt-1 flex items-center gap-2">
+                            <Badge
+                              variant="outline"
+                              className="gap-1 rounded-full border-amber-500/40 bg-amber-500/10 px-2 py-0 text-[10px] text-amber-700 dark:text-amber-400"
+                            >
+                              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                              Broken
+                            </Badge>
+                            <button
+                              type="button"
+                              onClick={() => openEditSheet(item)}
+                              className="text-xs font-medium text-primary underline"
+                            >
+                              Fix destination
+                            </button>
+                          </div>
+                        )}
                         <a
                           href={item.shortUrl}
                           target="_blank"

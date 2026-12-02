@@ -36,6 +36,12 @@ import {
   DEFAULT_QR_STYLE,
   getContrastRatio,
 } from "@/lib/qr/contrast";
+import {
+  AdvancedRulesTab,
+  buildAdvancedPayload,
+  createInitialAdvancedState,
+  type AdvancedLinkFormState,
+} from "./advanced-rules-tab";
 
 const linkFormSchema = z.object({
   longUrl: z
@@ -92,6 +98,10 @@ export function LinkEditorSheet({
   );
   const [qrDirty, setQrDirty] = useState(false);
   const [tagsDirty, setTagsDirty] = useState(false);
+  const [advancedState, setAdvancedState] = useState<AdvancedLinkFormState>(() =>
+    createInitialAdvancedState(null),
+  );
+  const [advancedDirty, setAdvancedDirty] = useState(false);
 
   const qrContainerRef = useRef<HTMLDivElement | null>(null);
   const qrRef = useRef<QRCodeStylingType | null>(null);
@@ -169,6 +179,8 @@ export function LinkEditorSheet({
       setAliasCheck({ status: "idle" });
       setQrDirty(false);
       setTagsDirty(false);
+      setAdvancedState(createInitialAdvancedState(editingLink));
+      setAdvancedDirty(false);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [open, editingLink, form]);
@@ -312,6 +324,8 @@ export function LinkEditorSheet({
         cornerStyle: qrCorner,
       };
 
+      const advanced = buildAdvancedPayload(advancedState);
+
       if (editingLink) {
         const res = await fetch(`/api/v1/links/${editingLink.id}`, {
           method: "PATCH",
@@ -326,6 +340,17 @@ export function LinkEditorSheet({
               : {}),
             tagIds: selectedTagIds,
             qrStyle,
+            ...(advancedDirty
+              ? {
+                  expiresAt: advanced.expiresAt,
+                  maxClicks: advanced.maxClicks,
+                  fallbackUrl: advanced.fallbackUrl,
+                  ...(advanced.password !== undefined
+                    ? { password: advanced.password }
+                    : {}),
+                  rules: advanced.rules,
+                }
+              : {}),
           }),
         });
         const data = (await res.json()) as DashboardLinkDto & {
@@ -347,6 +372,15 @@ export function LinkEditorSheet({
           alias: values.alias || undefined,
           tagIds: selectedTagIds,
           qrStyle,
+          ...(advanced.expiresAt ? { expiresAt: advanced.expiresAt } : {}),
+          ...(advanced.maxClicks !== null
+            ? { maxClicks: advanced.maxClicks }
+            : {}),
+          ...(advanced.fallbackUrl
+            ? { fallbackUrl: advanced.fallbackUrl }
+            : {}),
+          ...(advanced.password ? { password: advanced.password } : {}),
+          ...(advanced.rules ? { rules: advanced.rules } : {}),
         }),
       });
       const data = (await res.json()) as {
@@ -370,7 +404,8 @@ export function LinkEditorSheet({
     },
   });
 
-  const isDirty = form.formState.isDirty || qrDirty || tagsDirty;
+  const isDirty =
+    form.formState.isDirty || qrDirty || tagsDirty || advancedDirty;
 
   function handleRequestOpenChange(nextOpen: boolean) {
     if (!nextOpen && isDirty && !saveMutation.isPending) {
@@ -781,77 +816,16 @@ export function LinkEditorSheet({
                 </div>
               </TabsContent>
 
-              {/* ADVANCED TAB (P09 layout preview) */}
-              <TabsContent value="advanced" className="mt-0 space-y-4">
-                <div className="rounded-[8px] border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                  Advanced link controls arrive in <strong className="text-foreground">P09</strong>.
-                  Fields below are shown disabled to preview the final layout.
-                </div>
-
-                <div className="space-y-4 opacity-60">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium">Expiration date</Label>
-                      <Badge variant="outline" className="text-[10px]">
-                        Coming in P09
-                      </Badge>
-                    </div>
-                    <Input
-                      type="datetime-local"
-                      disabled
-                      className="mt-1.5 h-10 cursor-not-allowed"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium">Max clicks cap</Label>
-                      <Badge variant="outline" className="text-[10px]">
-                        Coming in P09
-                      </Badge>
-                    </div>
-                    <Input
-                      type="number"
-                      disabled
-                      placeholder="Unlimited"
-                      className="mt-1.5 h-10 cursor-not-allowed"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium">
-                        Password protection
-                      </Label>
-                      <Badge variant="outline" className="text-[10px]">
-                        Coming in P09
-                      </Badge>
-                    </div>
-                    <Input
-                      type="password"
-                      disabled
-                      placeholder="Set optional link password"
-                      className="mt-1.5 h-10 cursor-not-allowed"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium">
-                        Geo / Device / A-B Routing rules
-                      </Label>
-                      <Badge variant="outline" className="text-[10px]">
-                        Coming in P09
-                      </Badge>
-                    </div>
-                    <Textarea
-                      disabled
-                      rows={2}
-                      placeholder="Route iOS, Android, or specific countries to tailored destinations"
-                      className="mt-1.5 cursor-not-allowed"
-                    />
-                  </div>
-                </div>
+              {/* ADVANCED TAB */}
+              <TabsContent value="advanced" className="mt-0">
+                <AdvancedRulesTab
+                  value={advancedState}
+                  onChange={(next) => {
+                    setAdvancedState(next);
+                    setAdvancedDirty(true);
+                  }}
+                  longUrl={watchedLongUrl ?? ""}
+                />
               </TabsContent>
             </div>
           </Tabs>

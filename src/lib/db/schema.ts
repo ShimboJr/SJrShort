@@ -40,6 +40,12 @@ export const safetyStatusEnum = pgEnum("safety_status", [
   "malicious",
 ]);
 
+export const linkHealthEnum = pgEnum("link_health", [
+  "unknown",
+  "healthy",
+  "broken",
+]);
+
 export const deviceTypeEnum = pgEnum("device_type", [
   "desktop",
   "mobile",
@@ -77,15 +83,40 @@ export const abuseStatusEnum = pgEnum("abuse_status", [
 // JSONB Payload Types
 // ============================================================================
 
-export interface LinkRedirectRule {
-  type: "country" | "device" | "os" | "language";
-  match: string[];
-  destination: string;
+export interface LinkGeoRule {
+  countries: string[];
+  url: string;
+}
+
+export interface LinkLanguageRule {
+  langs: string[];
+  url: string;
+}
+
+export interface LinkAbVariant {
+  url: string;
+  weight: number;
 }
 
 export interface LinkRules {
-  items?: LinkRedirectRule[];
-  abTest?: Array<{ destination: string; weight: number }>;
+  schedule?: {
+    start?: string;
+    end?: string;
+  };
+  devices?: {
+    ios?: string;
+    android?: string;
+    desktop?: string;
+  };
+  geo?: LinkGeoRule[];
+  languages?: LinkLanguageRule[];
+  ab?: LinkAbVariant[];
+  deepLink?: {
+    ios?: string;
+    android?: string;
+    fallback: string;
+  };
+  appendUtm?: LinkUtm;
 }
 
 export interface LinkUtm {
@@ -225,6 +256,9 @@ export const links = pgTable(
       .notNull()
       .default("unknown"),
     safetyCheckedAt: timestamp("safety_checked_at", { withTimezone: true }),
+    health: linkHealthEnum("health").notNull().default("unknown"),
+    healthFailures: integer("health_failures").notNull().default(0),
+    healthCheckedAt: timestamp("health_checked_at", { withTimezone: true }),
     createdIpHash: text("created_ip_hash"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

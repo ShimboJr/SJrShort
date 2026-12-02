@@ -124,16 +124,26 @@ export function extractReferrerHost(referer: string | null): string {
  * When `?qr=1` is present and no explicit `utm_medium` was passed, sets
  * `utm_medium = "qr"` on the click event only (never modifies destination).
  */
-export function extractUtmParams(requestUrl: URL): {
+export function extractUtmParams(
+  requestUrl: URL,
+  abVariantIndex?: number,
+): {
   utm_source: string;
   utm_medium: string;
   utm_campaign: string;
+  utm_content?: string;
 } {
   const explicitMedium = (requestUrl.searchParams.get("utm_medium") ?? "").slice(
     0,
     128,
   );
+  const explicitContent = (
+    requestUrl.searchParams.get("utm_content") ?? ""
+  ).slice(0, 128);
   const isQrScan = requestUrl.searchParams.get("qr") === "1";
+  const content =
+    explicitContent ||
+    (abVariantIndex !== undefined ? `ab:${abVariantIndex}` : "");
 
   return {
     utm_source: (requestUrl.searchParams.get("utm_source") ?? "").slice(0, 128),
@@ -142,6 +152,7 @@ export function extractUtmParams(requestUrl: URL): {
       0,
       128,
     ),
+    ...(content ? { utm_content: content } : {}),
   };
 }
 
@@ -170,6 +181,7 @@ export async function recordClickEvent(
   deps?: {
     redisClient?: AnalyticsRedisClient;
     now?: Date;
+    abVariantIndex?: number;
   },
 ): Promise<void> {
   try {
@@ -180,7 +192,7 @@ export async function recordClickEvent(
     const ua = (request.headers.get("user-agent") ?? "").slice(0, 512);
     const geo = getGeo(request);
     const referrerHost = extractReferrerHost(request.headers.get("referer"));
-    const utm = extractUtmParams(requestUrl);
+    const utm = extractUtmParams(requestUrl, deps?.abVariantIndex);
     const dailySalt = await getDailySalt(redisClient, now);
     const visitorHash = await computeVisitorHash(ip, ua, dailySalt);
     const botFlag = isbot(ua) ? "1" : "0";
@@ -201,6 +213,7 @@ export async function recordClickEvent(
         utm_source: utm.utm_source,
         utm_medium: utm.utm_medium,
         utm_campaign: utm.utm_campaign,
+        ...(utm.utm_content ? { utm_content: utm.utm_content } : {}),
       },
       {
         trim: {

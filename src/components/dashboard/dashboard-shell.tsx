@@ -13,6 +13,7 @@ import {
   Search,
   Settings,
   Shield,
+  Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -102,6 +103,7 @@ export function DashboardShell({
   const navItems = useMemo<NavItem[]>(() => {
     const items: NavItem[] = [
       { href: "/dashboard", label: "Links", icon: Link2, matchExact: true },
+      { href: "/dashboard/import", label: "Import / Export", icon: Upload },
       { href: "/dashboard/qr", label: "QR Codes", icon: QrCode },
       { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/dashboard/developers", label: "Developers", icon: Code2 },
