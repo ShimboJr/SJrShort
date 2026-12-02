@@ -18,7 +18,7 @@ declare global {
           appearance?: "always" | "execute" | "interaction-only";
           callback?: (token: string) => void;
           "expired-callback"?: () => void;
-          "error-callback"?: () => void;
+          "error-callback"?: (errorCode?: string) => void;
         },
       ) => string;
       reset: (widgetId: string) => void;
@@ -32,26 +32,30 @@ interface TurnstileWidgetProps {
   active: boolean;
   resetCounter: number;
   onToken: (token: string) => void;
+  onError?: (errorCode?: string) => void;
 }
 
 /**
- * Lazy-loaded invisible Cloudflare Turnstile widget.
- * Never loads on initial page render; activates only after user focus/submit.
- * In non-production with Cloudflare's test site key (or offline test runner),
- * provides the `"dev-bypass"` token automatically.
+ * Lazy-loaded Cloudflare Turnstile widget using `appearance: "interaction-only"`.
+ * Compatible with Managed, Non-Interactive, and Invisible Turnstile widgets:
+ * stays invisible for normal visitors and reveals an interactive check only when
+ * Cloudflare requires verification.
  */
 export function TurnstileWidget({
   active,
   resetCounter,
   onToken,
+  onError,
 }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
+  const onErrorRef = useRef(onError);
 
   useEffect(() => {
     onTokenRef.current = onToken;
-  }, [onToken]);
+    onErrorRef.current = onError;
+  }, [onToken, onError]);
 
   const siteKey = clientEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const isDevTestMode =
@@ -66,7 +70,10 @@ export function TurnstileWidget({
       return;
     }
 
-    if (!siteKey) return;
+    if (!siteKey) {
+      onErrorRef.current?.("MISSING_SITE_KEY");
+      return;
+    }
 
     let cancelled = false;
 
@@ -79,7 +86,7 @@ export function TurnstileWidget({
 
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
-        size: "invisible",
+        size: "normal",
         appearance: "interaction-only",
         callback: (token: string) => {
           if (!cancelled) onTokenRef.current(token);
@@ -87,11 +94,12 @@ export function TurnstileWidget({
         "expired-callback": () => {
           if (!cancelled) onTokenRef.current("");
         },
-        "error-callback": () => {
+        "error-callback": (errorCode?: string) => {
           if (!cancelled) {
             onTokenRef.current(
               process.env.NODE_ENV !== "production" ? "dev-bypass" : "",
             );
+            onErrorRef.current?.(errorCode);
           }
         },
       });
@@ -112,8 +120,12 @@ export function TurnstileWidget({
         script.defer = true;
         script.onload = mountWidget;
         script.onerror = () => {
-          if (!cancelled && process.env.NODE_ENV !== "production") {
-            onTokenRef.current("dev-bypass");
+          if (!cancelled) {
+            if (process.env.NODE_ENV !== "production") {
+              onTokenRef.current("dev-bypass");
+            } else {
+              onErrorRef.current?.("SCRIPT_LOAD_FAILED");
+            }
           }
         };
         document.head.appendChild(script);
@@ -145,10 +157,8 @@ export function TurnstileWidget({
   return (
     <div
       ref={containerRef}
-      aria-hidden="true"
-      className="sr-only"
+      className="mt-3 flex justify-center empty:mt-0"
       data-testid="turnstile-container"
     />
   );
 }
-

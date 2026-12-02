@@ -57,6 +57,7 @@ export function ShortenerExperience() {
   const [submitting, setSubmitting] = useState(false);
   const [turnstileActive, setTurnstileActive] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
   const [turnstileResetCounter, setTurnstileResetCounter] = useState(0);
   const [retryCountdown, setRetryCountdown] = useState(0);
 
@@ -77,6 +78,51 @@ export function ShortenerExperience() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const pendingDeleteTimersRef = useRef<Map<string, number>>(new Map());
   const autoClaimTriggeredRef = useRef(false);
+  const turnstileTokenRef = useRef("");
+  const turnstileWaitersRef = useRef<Array<(token: string) => void>>([]);
+
+  const handleTurnstileToken = useCallback((token: string) => {
+    turnstileTokenRef.current = token;
+    setTurnstileToken(token);
+    if (token) {
+      setTurnstileError(null);
+      const waiters = turnstileWaitersRef.current.splice(0);
+      for (const resolve of waiters) {
+        resolve(token);
+      }
+    }
+  }, []);
+
+  const handleTurnstileError = useCallback((errorCode?: string) => {
+    setTurnstileError(errorCode ?? "VERIFICATION_ERROR");
+    const waiters = turnstileWaitersRef.current.splice(0);
+    for (const resolve of waiters) {
+      resolve("");
+    }
+  }, []);
+
+  const waitForTurnstileToken = useCallback(
+    (timeoutMs = 8000): Promise<string> => {
+      if (turnstileTokenRef.current) {
+        return Promise.resolve(turnstileTokenRef.current);
+      }
+      return new Promise((resolve) => {
+        const timer = window.setTimeout(() => {
+          turnstileWaitersRef.current = turnstileWaitersRef.current.filter(
+            (fn) => fn !== wrapped,
+          );
+          resolve(turnstileTokenRef.current);
+        }, timeoutMs);
+
+        const wrapped = (token: string) => {
+          window.clearTimeout(timer);
+          resolve(token);
+        };
+        turnstileWaitersRef.current.push(wrapped);
+      });
+    },
+    [],
+  );
 
   // Hydrate client-only recent links & banner dismissal asynchronously to avoid
   // synchronous setState inside effect and keep SSR HTML hydration clean.
@@ -223,9 +269,26 @@ export function ShortenerExperience() {
     setSubmitting(true);
 
     try {
-      const effectiveToken =
+      let effectiveToken =
+        turnstileTokenRef.current ||
         turnstileToken ||
         (process.env.NODE_ENV !== "production" ? "dev-bypass" : "");
+
+      // Anonymous visitors in production: wait for Turnstile to finish solving
+      // instead of firing an empty token if the user clicked Shorten quickly.
+      if (!isSignedIn && !effectiveToken && !turnstileError) {
+        effectiveToken = await waitForTurnstileToken(8000);
+      }
+
+      if (!isSignedIn && !effectiveToken) {
+        const msg =
+          turnstileError === "MISSING_SITE_KEY"
+            ? "Security verification is not configured on this deployment."
+            : "Please complete the human verification check below (or disable content blockers) and try again.";
+        setInlineError(msg);
+        setLiveAnnouncement(msg);
+        return;
+      }
 
       const res = await fetch("/api/v1/links", {
         method: "POST",
@@ -278,6 +341,7 @@ export function ShortenerExperience() {
       setCopiedResult(false);
       setRecentLinks(addRecentLink(created));
       setLiveAnnouncement(`Short link created: ${created.shortUrl}`);
+      turnstileTokenRef.current = "";
       setTurnstileToken("");
       setTurnstileResetCounter((c) => c + 1);
     } catch {
@@ -601,7 +665,8 @@ export function ShortenerExperience() {
             <TurnstileWidget
               active={turnstileActive}
               resetCounter={turnstileResetCounter}
-              onToken={setTurnstileToken}
+              onToken={handleTurnstileToken}
+              onError={handleTurnstileError}
             />
           </form>
         )}
