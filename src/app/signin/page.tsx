@@ -1,7 +1,8 @@
-import { AlertCircle, Link2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
+import { BrandLogo, BrandMark } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { auth } from "@/lib/auth/auth";
 import { sanitizeCallbackUrl } from "@/lib/auth/policy";
@@ -61,17 +62,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border bg-card/80 backdrop-blur-sm">
         <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-primary text-primary-foreground">
-              <Link2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight">
-              SJr Short
-            </span>
-          </Link>
+          <BrandLogo />
           <ThemeToggle />
         </div>
       </header>
@@ -79,6 +70,9 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       <main className="mx-auto flex w-full max-w-[1200px] flex-1 items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
         <div className="w-full max-w-md rounded-[12px] border border-border bg-card p-6 shadow-xs sm:p-8">
           <div className="text-center">
+            <div className="mx-auto mb-4 flex justify-center">
+              <BrandMark size={44} className="drop-shadow-xs" />
+            </div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Sign in to SJr Short
             </h1>

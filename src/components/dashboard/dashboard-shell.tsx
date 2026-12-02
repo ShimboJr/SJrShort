@@ -19,7 +19,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signOutAction } from "@/app/signin/actions";
-import { BrandLogo } from "@/components/brand-logo";
+import { BrandLogo, BrandMark } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -243,9 +243,9 @@ export function DashboardShell({
               <Link
                 href="/dashboard"
                 aria-label="SJr Short dashboard"
-                className="mx-auto flex h-9 w-9 items-center justify-center rounded-[8px] bg-primary text-primary-foreground"
+                className="mx-auto flex h-10 w-10 items-center justify-center rounded-[8px] transition-transform duration-150 hover:scale-[1.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:scale-100"
               >
-                <Link2 className="h-4 w-4" aria-hidden="true" />
+                <BrandMark size={32} className="drop-shadow-xs" />
               </Link>
             ) : (
               <BrandLogo href="/dashboard" />

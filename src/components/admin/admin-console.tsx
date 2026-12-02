@@ -15,7 +15,6 @@ import {
   ScrollText,
   Search,
   Settings,
-  Shield,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -25,6 +24,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { BrandMark } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -467,12 +467,15 @@ export function AdminConsole({ admin }: { admin: AuthenticatedUser }) {
       <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary text-primary-foreground">
-              <Shield className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="truncate text-base font-bold tracking-tight">
-              SJr Short Admin
-            </span>
+            <Link
+              href="/admin"
+              className="flex min-w-0 items-center gap-2.5 rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <BrandMark size={30} className="drop-shadow-xs" />
+              <span className="truncate text-base font-bold tracking-tight">
+                SJr Short Admin
+              </span>
+            </Link>
             <Badge
               variant="outline"
               className="hidden border-primary/30 bg-primary/10 font-mono text-[11px] text-primary sm:inline-flex"
