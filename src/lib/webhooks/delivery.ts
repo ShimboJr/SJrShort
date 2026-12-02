@@ -446,7 +446,7 @@ export async function executeWebhookDelivery(
           await provider
             .send({
               to: ownerEmail,
-              subject: "SJR Short webhook disabled after repeated failures",
+              subject: "SJr Short webhook disabled after repeated failures",
               text: `Your webhook endpoint (${params.url}) was automatically disabled after ${WEBHOOK_CONFIG.maxConsecutiveFailures} consecutive delivery failures. Re-enable it in Dashboard -> Developers after fixing the endpoint.`,
               html: `<p>Your webhook endpoint <code>${params.url}</code> was automatically disabled after ${WEBHOOK_CONFIG.maxConsecutiveFailures} consecutive delivery failures.</p>`,
             })
@@ -564,7 +564,7 @@ export async function sendTestWebhookEvent(
       eventId,
       eventType: "webhook.test",
       data: {
-        message: "Test webhook event from SJR Short",
+        message: "Test webhook event from SJr Short",
         webhook_id: hook.id,
       },
       attempt: 1,

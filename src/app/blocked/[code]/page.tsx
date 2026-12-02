@@ -48,7 +48,7 @@ export default async function BlockedLinkPage({ params }: BlockedPageProps) {
       title="This link was flagged as unsafe"
       description={
         safetyStatus === "malicious"
-          ? "SJR Short has permanently blocked this destination because it was identified as malicious (phishing, malware, or severe abuse)."
+          ? "SJr Short has permanently blocked this destination because it was identified as malicious (phishing, malware, or severe abuse)."
           : "This destination has been flagged for review and may lead to deceptive or unwanted content. We recommend returning to safety."
       }
     >

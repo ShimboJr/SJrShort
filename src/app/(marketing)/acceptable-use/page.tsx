@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Acceptable Use Policy",
   description:
-    "Safety rules and prohibited content standards for links shortened on SJR Short.",
+    "Safety rules and prohibited content standards for links shortened on SJr Short.",
   alternates: { canonical: "/acceptable-use" },
 };
 

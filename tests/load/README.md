@@ -1,4 +1,4 @@
-# SJR Short — k6 Load Testing Suite
+# SJr Short — k6 Load Testing Suite
 
 > **WARNING: NEVER run these load tests against production without explicit coordination, a maintenance window, and budget alerts enabled.** Always target an isolated **Preview / Staging deployment** with its own Supabase database and Upstash Redis instance.
 
@@ -59,7 +59,7 @@ A single laptop or small VM typically saturates around **1,000–2,000 req/s** o
 To accurately test **3,000–5,000 req/s**:
 1. Run 3–5 cloud load-generator instances across regions (e.g. `iad`, `fra`, `sin` on Fly.io or Grafana Cloud k6) with `MAX_RATE=1000` per generator so aggregate arrival rate hits 3,000–5,000 req/s.
 2. Raise OS file-descriptor limits (`ulimit -n 65535`) on each generator.
-3. Monitor `dropped_iterations` in k6 output—if `dropped_iterations > 0`, the load generator (not SJR Short) was the bottleneck.
+3. Monitor `dropped_iterations` in k6 output—if `dropped_iterations > 0`, the load generator (not SJr Short) was the bottleneck.
 
 ## Estimating Upstash Redis Commands & Cost per Million Redirects
 

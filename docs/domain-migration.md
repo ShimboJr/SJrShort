@@ -1,4 +1,4 @@
-# SJR Short — Domain Migration Runbook (`*.vercel.app` → `sjrshort.com`)
+# SJr Short — Domain Migration Runbook (`*.vercel.app` → `sjrshort.com`)
 
 Follow this checklist **in exact order**. Short codes are host-agnostic, so existing `<project>.vercel.app/<code>` links remain working **forever** with zero extra redirect hops.
 
@@ -35,7 +35,7 @@ Follow this checklist **in exact order**. Short codes are host-agnostic, so exis
 - [ ] **Cloudflare Turnstile**: Add `sjrshort.com` and `www.sjrshort.com` to the Turnstile widget's allowed hostnames.
 - [ ] **Google Web Risk**: If API key has HTTP referrer or domain restrictions, add `sjrshort.com` (server-side keys should use API restriction to Web Risk API only).
 - [ ] **Sentry**: Add `https://sjrshort.com` to Project Settings → Allowed Domains.
-- [ ] **Brevo Email (`BREVO_API_KEY`)**: Authenticate `sjrshort.com` in Brevo → **Senders, Domains & Dedicated IPs**, publish the **SPF** (`TXT`), **DKIM** (`TXT`), and **DMARC** (`_dmarc.sjrshort.com` `v=DMARC1; p=quarantine; rua=mailto:dmarc@sjrshort.com`) DNS records, and update `EMAIL_FROM="SJR Short <no-reply@sjrshort.com>"`.
+- [ ] **Brevo Email (`BREVO_API_KEY`)**: Authenticate `sjrshort.com` in Brevo → **Senders, Domains & Dedicated IPs**, publish the **SPF** (`TXT`), **DKIM** (`TXT`), and **DMARC** (`_dmarc.sjrshort.com` `v=DMARC1; p=quarantine; rua=mailto:dmarc@sjrshort.com`) DNS records, and update `EMAIL_FROM="SJr Short <no-reply@sjrshort.com>"`.
 
 ## Step 7 — Metadata, OpenAPI, `security.txt` & CSP Verification
 All of these dynamically read `BASE_URL` (zero hardcoded hostnames):

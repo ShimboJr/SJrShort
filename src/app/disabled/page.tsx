@@ -20,7 +20,7 @@ export default function DisabledLinkPage() {
           href="/"
           className="inline-flex h-11 items-center justify-center rounded-[8px] bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
         >
-          Go to SJR Short
+          Go to SJr Short
         </Link>
       </div>
     </InterstitialShell>

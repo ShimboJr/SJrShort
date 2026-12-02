@@ -488,7 +488,7 @@ describe("P08 — OpenAPI 3.1 Spec", () => {
     };
 
     expect(spec.openapi).toBe("3.1.0");
-    expect(spec.info.title).toContain("SJR Short");
+    expect(spec.info.title).toContain("SJr Short");
     expect(spec.servers[0]?.url).toBe("https://sjrshort.com");
     expect(spec.components.securitySchemes.BearerAuth).toMatchObject({
       type: "http",

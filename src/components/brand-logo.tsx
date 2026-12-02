@@ -7,7 +7,7 @@ interface BrandLogoProps {
 }
 
 /**
- * SJR Short brand mark: 28px rounded square in primary (#4F46E5) containing a
+ * SJr Short brand mark: 28px rounded square in primary (#4F46E5) containing a
  * crisp white diagonal arrow that "shortens" into a horizontal dash, paired
  * with the "sjr" (bold) + "short" (primary) wordmark.
  */

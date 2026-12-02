@@ -99,7 +99,7 @@ export async function createAbuseReport(
     return {
       ok: false,
       code: "INVALID_LINK_OR_CODE",
-      message: "Enter a valid SJR Short link or short code (3–32 characters).",
+      message: "Enter a valid SJr Short link or short code (3–32 characters).",
       httpStatus: 400,
     };
   }

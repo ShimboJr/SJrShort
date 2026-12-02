@@ -1,4 +1,4 @@
-# SJR Short — Performance, Tuning & Scaling Architecture
+# SJr Short — Performance, Tuning & Scaling Architecture
 
 ## 1. Hot-Path Architecture & Measured Baseline
 
@@ -69,7 +69,7 @@ Client -> Edge Isolate LRU (30s, 5,000 entries)
 
 ## 5. Dedicated Redirect Service Upgrade Path
 
-Because all redirect resolution is isolated behind the `LinkResolver` interface in `src/lib/redirect/resolver.ts`, SJR Short can outgrow serverless per-request pricing without rewriting the product.
+Because all redirect resolution is isolated behind the `LinkResolver` interface in `src/lib/redirect/resolver.ts`, SJr Short can outgrow serverless per-request pricing without rewriting the product.
 
 ### Concrete Migration Triggers
 Trigger this upgrade when **any** of the following holds:

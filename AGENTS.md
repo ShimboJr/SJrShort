@@ -1,7 +1,7 @@
-# AGENTS.md — SJR Short (project context; read before every task)
+# AGENTS.md — SJr Short (project context; read before every task)
 
 ## Product
-**SJR Short** is a public, Bitly-class URL shortener.
+**SJr Short** is a public, Bitly-class URL shortener.
 - Anyone can shorten any URL **without logging in**.
 - Users who want a history, analytics and management sign in with **Google (OAuth only; no passwords)**.
 - Short links look like `https://<host>/<code>`. Phase 1 host: `<project>.vercel.app`. Phase 2: `sjrshort.com`. **Never hardcode a hostname**; always use `env.BASE_URL` / the request host.

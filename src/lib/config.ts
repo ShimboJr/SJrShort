@@ -86,7 +86,7 @@ export const RESERVED_CODES_LIST = [
 export const RESERVED_CODES: ReadonlySet<string> = new Set(RESERVED_CODES_LIST);
 
 /**
- * Known third-party URL shorteners and SJR Short's own domains that cannot be
+ * Known third-party URL shorteners and SJr Short's own domains that cannot be
  * targeted as destination URLs (prevents redirect loops and chained obfuscation).
  * Always combine with the active deployment host via `getBlockedTargetHosts(baseUrl)`.
  */

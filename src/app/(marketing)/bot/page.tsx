@@ -6,7 +6,7 @@ import { serverEnv } from "@/lib/env";
 export const metadata: Metadata = {
   title: "SJRShortBot — Automated Link Title & Health Checker",
   description:
-    "Information about SJRShortBot/1.0, how SJR Short fetches page titles and monitors broken destinations, and how to reach our team.",
+    "Information about SJRShortBot/1.0, how SJr Short fetches page titles and monitors broken destinations, and how to reach our team.",
 };
 
 export default function BotInfoPage() {
@@ -39,9 +39,9 @@ export default function BotInfoPage() {
         <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-sm text-foreground">
           SJRShortBot/1.0 (+{baseUrl}/bot)
         </code>{" "}
-        is the lightweight, non-crawling fetcher operated by SJR Short. It never
+        is the lightweight, non-crawling fetcher operated by SJr Short. It never
         spiders websites or follows page links — it only inspects specific URLs
-        explicitly shortened by SJR Short users.
+        explicitly shortened by SJr Short users.
       </p>
 
       <div className="mt-8 space-y-6">

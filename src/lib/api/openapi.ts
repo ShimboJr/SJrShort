@@ -121,15 +121,15 @@ export function buildOpenApiSpec(baseUrl: string): Record<string, unknown> {
   return {
     openapi: "3.1.0",
     info: {
-      title: "SJR Short Public REST API",
+      title: "SJr Short Public REST API",
       version: "1.0.0",
       description:
-        "Programmatic URL shortening, link management, click analytics, and signed webhook deliveries for SJR Short.",
+        "Programmatic URL shortening, link management, click analytics, and signed webhook deliveries for SJr Short.",
     },
     servers: [
       {
         url: cleanBase,
-        description: "Active SJR Short deployment",
+        description: "Active SJr Short deployment",
       },
     ],
     security: [{ BearerAuth: [] }],

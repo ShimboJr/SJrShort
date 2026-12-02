@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How SJR Short handles link metadata, cookie-less click analytics, and Google account data.",
+    "How SJr Short handles link metadata, cookie-less click analytics, and Google account data.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -27,7 +27,7 @@ export default function PrivacyPage() {
               1. Privacy-First Redirects
             </h2>
             <p className="mt-2">
-              Redirect analytics on SJR Short are cookie-less. We do not set
+              Redirect analytics on SJr Short are cookie-less. We do not set
               tracking cookies when visitors follow a short link, and we never
               store raw IP addresses in our database or logs. To estimate unique
               daily visitors, we compute a truncated SHA-256 hash using a daily

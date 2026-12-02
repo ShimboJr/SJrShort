@@ -242,7 +242,7 @@ test.describe("P07 — Abuse Protection, Security Hardening & Admin Console E2E"
 
       // 5. Admin Console UI loads cleanly for admin across all tabs + mobile 360px
       await adminPage.goto(`${origin}/admin`);
-      await expect(adminPage.getByText("SJR Short Admin")).toBeVisible();
+      await expect(adminPage.getByText("SJr Short Admin")).toBeVisible();
       await expect(adminPage.getByText("System Health")).toBeVisible();
 
       await adminPage.getByTestId("admin-tab-blocklist").click();

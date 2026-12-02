@@ -95,7 +95,7 @@ const FEATURES = [
 const FAQ_ITEMS = [
   {
     id: "is-it-free",
-    question: "Is SJR Short free to use?",
+    question: "Is SJr Short free to use?",
     answer:
       "Yes. Anyone can shorten URLs, generate PNG/SVG QR codes, and preview destinations completely free without creating an account. Signing in with Google unlocks saved history, custom back-halves, and click analytics.",
   },
@@ -139,7 +139,7 @@ const FAQ_ITEMS = [
     id: "report-abuse",
     question: "How do I report a suspicious or abusive link?",
     answer:
-      "Add a '+' to the end of any SJR Short link to inspect its destination safely without redirecting, or submit the short code directly on our Report abuse page for rapid review.",
+      "Add a '+' to the end of any SJr Short link to inspect its destination safely without redirecting, or submit the short code directly on our Report abuse page for rapid review.",
   },
 ] as const;
 
@@ -149,7 +149,7 @@ export default function HomePage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: "SJR Short",
+    name: "SJr Short",
     url: baseUrl,
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any",

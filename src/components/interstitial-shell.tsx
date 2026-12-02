@@ -229,7 +229,7 @@ export function InterstitialShell({
                 href="/"
                 className="inline-flex h-11 items-center justify-center rounded-[8px] bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Return to SJR Short
+                Return to SJr Short
               </Link>
             </div>
           )}

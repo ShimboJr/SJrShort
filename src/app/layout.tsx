@@ -23,22 +23,22 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: getMetadataBase(),
   title: {
-    default: "SJR Short — Shorten links. Share anywhere.",
-    template: "%s | SJR Short",
+    default: "SJr Short — Shorten links. Share anywhere.",
+    template: "%s | SJr Short",
   },
   description:
     "Fast, reliable public URL shortener with edge-speed redirects, QR codes, and privacy-first analytics. No account needed.",
   openGraph: {
     type: "website",
-    siteName: "SJR Short",
-    title: "SJR Short — Shorten links. Share anywhere.",
+    siteName: "SJr Short",
+    title: "SJr Short — Shorten links. Share anywhere.",
     description:
       "Shorten any URL in one click with edge-speed redirects, QR codes, and privacy-first analytics. No account needed.",
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SJR Short — Shorten links. Share anywhere.",
+    title: "SJr Short — Shorten links. Share anywhere.",
     description:
       "Fast, reliable public URL shortener with edge-speed redirects and QR codes. No account needed.",
   },

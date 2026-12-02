@@ -4,7 +4,7 @@ import { DashboardQueryProvider } from "@/components/dashboard/query-provider";
 import { requireAdminPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
-  title: "Admin Console — SJR Short",
+  title: "Admin Console — SJr Short",
   robots: { index: false, follow: false },
 };
 

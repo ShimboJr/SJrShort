@@ -1,4 +1,4 @@
-# SJR Short — Production Launch Checklist & First-72-Hours Plan
+# SJr Short — Production Launch Checklist & First-72-Hours Plan
 
 ## 1. Pre-Launch Gates (All Must Be Green)
 

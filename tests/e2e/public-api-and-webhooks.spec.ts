@@ -373,7 +373,7 @@ test.describe("P08 — Public REST API, API Keys, Webhooks & /api-docs E2E", () 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${origin}/api-docs`, { waitUntil: "domcontentloaded" });
     await expect(
-      page.getByRole("heading", { name: /SJR Short API Reference/i }),
+      page.getByRole("heading", { name: /SJr Short API Reference/i }),
     ).toBeVisible();
     await expect(page.getByText("/api/v1/links").first()).toBeVisible();
 

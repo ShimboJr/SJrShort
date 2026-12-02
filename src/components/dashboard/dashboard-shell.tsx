@@ -242,7 +242,7 @@ export function DashboardShell({
             {collapsed ? (
               <Link
                 href="/dashboard"
-                aria-label="SJR Short dashboard"
+                aria-label="SJr Short dashboard"
                 className="mx-auto flex h-9 w-9 items-center justify-center rounded-[8px] bg-primary text-primary-foreground"
               >
                 <Link2 className="h-4 w-4" aria-hidden="true" />

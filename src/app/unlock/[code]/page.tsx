@@ -28,7 +28,7 @@ export default async function UnlockLinkPage({ params }: UnlockPageProps) {
           href="/"
           className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
-          Back to SJR Short
+          Back to SJr Short
         </Link>
       </div>
     </InterstitialShell>

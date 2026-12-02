@@ -69,7 +69,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
               <Link2 className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="text-lg font-semibold tracking-tight">
-              SJR Short
+              SJr Short
             </span>
           </Link>
           <ThemeToggle />
@@ -80,7 +80,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         <div className="w-full max-w-md rounded-[12px] border border-border bg-card p-6 shadow-xs sm:p-8">
           <div className="text-center">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Sign in to SJR Short
+              Sign in to SJr Short
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Save your links, create custom aliases, and view analytics. No

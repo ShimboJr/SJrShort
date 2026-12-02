@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in **SJR Short**, please report it responsibly rather than opening a public issue.
+If you discover a security vulnerability in **SJr Short**, please report it responsibly rather than opening a public issue.
 
 - **Security contact:** Configure `SECURITY_CONTACT_EMAIL` (default placeholder: `security@sjrshort.com`) — also published dynamically at `/.well-known/security.txt`.
 - **Abuse / phishing / malware reports:** Use the public `/report` form or contact `ABUSE_CONTACT_EMAIL` (default placeholder: `abuse@sjrshort.com`).

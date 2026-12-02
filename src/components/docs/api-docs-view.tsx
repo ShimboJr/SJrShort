@@ -424,7 +424,7 @@ export function ApiDocsView({ initialBaseUrl }: { initialBaseUrl: string }) {
             className="mt-3 font-bold tracking-tight text-foreground"
             style={{ fontSize: "clamp(1.75rem, 4vw, 2.5rem)" }}
           >
-            SJR Short API Reference
+            SJr Short API Reference
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Create, manage, and measure short links programmatically with scoped
@@ -629,7 +629,7 @@ export function ApiDocsView({ initialBaseUrl }: { initialBaseUrl: string }) {
               </h2>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Execute this endpoint against your account. For security, SJR Short
+              Execute this endpoint against your account. For security, SJr Short
               never stores or auto-fills your plaintext API key.
             </p>
 

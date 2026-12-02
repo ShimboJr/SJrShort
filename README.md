@@ -1,6 +1,6 @@
-# SJR Short
+# SJr Short
 
-SJR Short is a public, Bitly-class URL shortener built with Next.js (App Router), TypeScript (strict), Tailwind CSS v4, shadcn/ui, Supabase PostgreSQL (Transaction Pooler) + Drizzle ORM, Upstash Redis, and Auth.js v5 (Google OAuth).
+SJr Short is a public, Bitly-class URL shortener built with Next.js (App Router), TypeScript (strict), Tailwind CSS v4, shadcn/ui, Supabase PostgreSQL (Transaction Pooler) + Drizzle ORM, Upstash Redis, and Auth.js v5 (Google OAuth).
 
 ## Getting Started
 

@@ -44,7 +44,7 @@ const enMessages: SiteMessages = {
     company: "Company",
     status: "System status",
     languageLabel: "Language",
-    copyright: "SJR Short. All rights reserved.",
+    copyright: "SJr Short. All rights reserved.",
   },
 };
 

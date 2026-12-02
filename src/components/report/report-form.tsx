@@ -38,7 +38,7 @@ export function ReportAbuseForm() {
     setTurnstileActive(true);
     const trimmedCode = linkOrCode.trim();
     if (!trimmedCode) {
-      setErrorMessage("Please enter the SJR Short link or short code.");
+      setErrorMessage("Please enter the SJr Short link or short code.");
       return;
     }
 
@@ -80,7 +80,7 @@ export function ReportAbuseForm() {
       setSubmittedId(data.id ?? 0);
       setTurnstileToken("");
       setResetCounter((c) => c + 1);
-      toast.success("Abuse report submitted. Thank you for helping keep SJR Short safe.");
+      toast.success("Abuse report submitted. Thank you for helping keep SJr Short safe.");
     } catch {
       const msg = "Network error while submitting report.";
       setErrorMessage(msg);

@@ -5,7 +5,7 @@ import { ReportAbuseForm } from "@/components/report/report-form";
 export const metadata: Metadata = {
   title: "Report abuse",
   description:
-    "Report phishing, malware, spam, or abusive short links on SJR Short for rapid review.",
+    "Report phishing, malware, spam, or abusive short links on SJr Short for rapid review.",
   alternates: { canonical: "/report" },
 };
 
@@ -20,7 +20,7 @@ export default function ReportAbusePage() {
           Report abuse
         </h1>
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          Encountered a suspicious, deceptive, or harmful SJR Short link? Submit
+          Encountered a suspicious, deceptive, or harmful SJr Short link? Submit
           it below and our safety team will review and disable confirmed threats
           immediately across our edge network.
         </p>

@@ -12,7 +12,7 @@ export default function StatusOkPage() {
         STATUS: OPERATIONAL
       </div>
       <h1 className="mt-4 text-xl font-bold text-foreground">
-        SJR Short Canary Redirect OK
+        SJr Short Canary Redirect OK
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Edge redirect routing via <code>/health-canary</code> succeeded.

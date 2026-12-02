@@ -307,9 +307,9 @@ describe("P06 — Analytics Unit Tests", () => {
 
     it("sends transactional emails via Brevo REST API v3", async () => {
       expect(
-        parseSenderAddress("SJR Short <notifications@sjrshort.com>"),
+        parseSenderAddress("SJr Short <notifications@sjrshort.com>"),
       ).toEqual({
-        name: "SJR Short",
+        name: "SJr Short",
         email: "notifications@sjrshort.com",
       });
       expect(parseSenderAddress("alerts@sjrshort.com")).toEqual({
@@ -325,7 +325,7 @@ describe("P06 — Analytics Unit Tests", () => {
 
       const provider = new BrevoEmailProvider(
         "xkeysib-test-key",
-        "SJR Short <notifications@sjrshort.com>",
+        "SJr Short <notifications@sjrshort.com>",
         mockFetch,
       );
 
@@ -349,7 +349,7 @@ describe("P06 — Analytics Unit Tests", () => {
         "xkeysib-test-key",
       );
       expect(JSON.parse(String(init?.body))).toEqual({
-        sender: { name: "SJR Short", email: "notifications@sjrshort.com" },
+        sender: { name: "SJr Short", email: "notifications@sjrshort.com" },
         to: [{ email: "user@example.com" }],
         subject: "Milestone reached",
         htmlContent: "<p>Congrats</p>",

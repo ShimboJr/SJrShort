@@ -1,5 +1,5 @@
 /**
- * Zero-dependency TypeScript client for the SJR Short Public REST API (v1).
+ * Zero-dependency TypeScript client for the SJr Short Public REST API (v1).
  * Types mirror the OpenAPI 3.1 contract served at `/api/v1/openapi.json`.
  */
 

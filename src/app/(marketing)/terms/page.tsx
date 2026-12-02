@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: "Terms governing use of the SJR Short URL shortening service.",
+  description: "Terms governing use of the SJr Short URL shortening service.",
   alternates: { canonical: "/terms" },
 };
 
@@ -27,7 +27,7 @@ export default function TermsPage() {
               1. Acceptance of Terms
             </h2>
             <p className="mt-2">
-              By accessing or using SJR Short, creating short links, or calling
+              By accessing or using SJr Short, creating short links, or calling
               our API, you agree to be bound by these Terms of Service and our{" "}
               <Link
                 href="/acceptable-use"
@@ -44,7 +44,7 @@ export default function TermsPage() {
               2. Service Description
             </h2>
             <p className="mt-2">
-              SJR Short provides public URL shortening, edge redirection, QR
+              SJr Short provides public URL shortening, edge redirection, QR
               code generation, link previews, and optional Google-authenticated
               link management and analytics. We may update, rate-limit, or
               discontinue features at any time to maintain reliability and
@@ -70,7 +70,7 @@ export default function TermsPage() {
               4. Prohibited Conduct
             </h2>
             <p className="mt-2">
-              You may not use SJR Short to distribute malware, conduct phishing,
+              You may not use SJr Short to distribute malware, conduct phishing,
               evade security controls, send spam, infringe intellectual
               property, or redirect to unlawful destinations. Repeated abuse may
               result in permanent domain blocking and account suspension.
@@ -82,7 +82,7 @@ export default function TermsPage() {
               5. Disclaimer &amp; Limitation of Liability
             </h2>
             <p className="mt-2">
-              SJR Short is provided &ldquo;as is&rdquo; and &ldquo;as
+              SJr Short is provided &ldquo;as is&rdquo; and &ldquo;as
               available&rdquo; without warranties of any kind. We are not
               responsible for third-party content hosted at destination URLs,
               nor for any indirect, incidental, or consequential damages arising

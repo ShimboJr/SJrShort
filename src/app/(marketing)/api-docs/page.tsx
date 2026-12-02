@@ -3,9 +3,9 @@ import { ApiDocsView } from "@/components/docs/api-docs-view";
 import { serverEnv } from "@/lib/env";
 
 export const metadata: Metadata = {
-  title: "API Reference — SJR Short",
+  title: "API Reference — SJr Short",
   description:
-    "Interactive REST API v1 documentation, OpenAPI 3.1 specification, code examples, and webhook verification guide for SJR Short.",
+    "Interactive REST API v1 documentation, OpenAPI 3.1 specification, code examples, and webhook verification guide for SJr Short.",
   alternates: { canonical: "/api-docs" },
 };
 

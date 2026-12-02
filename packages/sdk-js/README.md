@@ -1,6 +1,6 @@
 # `@sjr-short/sdk`
 
-Zero-dependency TypeScript client for the **SJR Short Public REST API (v1)**, built on standard `fetch`.
+Zero-dependency TypeScript client for the **SJr Short Public REST API (v1)**, built on standard `fetch`.
 
 > **Note:** This package is a local workspace SDK stub (`"private": true`) and is not published to npm.
 

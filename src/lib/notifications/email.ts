@@ -20,7 +20,7 @@ export interface EmailProvider {
 const BREVO_SMTP_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 
 /**
- * Parses an RFC 5322-style sender string such as `"SJR Short <notifications@sjrshort.com>"`
+ * Parses an RFC 5322-style sender string such as `"SJr Short <notifications@sjrshort.com>"`
  * or a plain email `"notifications@sjrshort.com"` into Brevo's `{ name?, email }` object.
  */
 export function parseSenderAddress(raw: string): {
@@ -96,7 +96,7 @@ export function getEmailProvider(): EmailProvider {
   const apiKey = serverEnv.BREVO_API_KEY;
   if (apiKey) {
     const from =
-      serverEnv.EMAIL_FROM ?? "SJR Short <notifications@sjrshort.com>";
+      serverEnv.EMAIL_FROM ?? "SJr Short <notifications@sjrshort.com>";
     return new BrevoEmailProvider(apiKey, from);
   }
   return new ConsoleEmailProvider();
@@ -167,7 +167,7 @@ export async function sendWeeklyDigestEmail(params: {
   }
 
   const base = (params.baseUrl ?? serverEnv.BASE_URL).replace(/\/+$/, "");
-  const subject = `Your weekly SJR Short summary: ${params.totalClicks7d.toLocaleString("en-US")} clicks`;
+  const subject = `Your weekly SJr Short summary: ${params.totalClicks7d.toLocaleString("en-US")} clicks`;
   const lines = params.topLinks.map(
     (l, i) =>
       `${i + 1}. ${l.title?.trim() || l.code} (${base}/${l.code}) — ${l.clicks.toLocaleString("en-US")} clicks`,
@@ -230,7 +230,7 @@ export async function sendLinkBlockedNotification(params: {
   const text = [
     `Hi ${params.userName || "there"},`,
     "",
-    `Your short link ${base}/${params.code} (${label}) was blocked by SJR Short safety checks (${reasonText}).`,
+    `Your short link ${base}/${params.code} (${label}) was blocked by SJr Short safety checks (${reasonText}).`,
     "",
     `If you believe this was a mistake, contact ${serverEnv.ABUSE_CONTACT_EMAIL ?? "abuse@sjrshort.com"}.`,
   ].join("\n");
@@ -263,7 +263,7 @@ export async function sendReportAcknowledgementEmail(params: {
 
   const subject = `Abuse report received (#${params.reportId})`;
   const text = [
-    "Thank you for helping keep SJR Short safe.",
+    "Thank you for helping keep SJr Short safe.",
     "",
     `We received your abuse report (#${params.reportId}) for short code "${params.code}".`,
     "Our safety systems and moderation team will review it promptly.",

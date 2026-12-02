@@ -471,7 +471,7 @@ export function AdminConsole({ admin }: { admin: AuthenticatedUser }) {
               <Shield className="h-4 w-4" aria-hidden="true" />
             </span>
             <span className="truncate text-base font-bold tracking-tight">
-              SJR Short Admin
+              SJr Short Admin
             </span>
             <Badge
               variant="outline"

@@ -1,4 +1,4 @@
-# SJR Short — Operations Runbook, Alerts & Compliance
+# SJr Short — Operations Runbook, Alerts & Compliance
 
 ## 1. Monitoring & Uptime Checks
 

@@ -52,7 +52,7 @@ export function ShareButton({ shortUrl }: ShareButtonProps) {
       e.preventDefault();
       try {
         await navigator.share({
-          title: "SJR Short link",
+          title: "SJr Short link",
           url: shortUrl,
         });
         return;
