@@ -36,6 +36,7 @@ const MAX_LOGO_BYTES = 200 * 1024; // 200 KB
 const ALLOWED_LOGO_TYPES = new Set([
   "image/png",
   "image/jpeg",
+  "image/jpg",
   "image/svg+xml",
 ]);
 
@@ -150,6 +151,9 @@ export function QrStudioDialog({
           ? {
               image: logoDataUrl,
               imageOptions: {
+                // logoDataUrl is already an inline data: URI; disabling saveAsBlob avoids
+                // qr-code-styling issuing an XHR("GET", "data:...") blocked by CSP connect-src.
+                saveAsBlob: false,
                 // 0.42 linear ratio -> ~17.6% of QR area (<= 22% cap)
                 imageSize: 0.42,
                 margin: 4,
@@ -211,9 +215,17 @@ export function QrStudioDialog({
 
   function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    // Reset input value so picking the same file again after removing fires onChange
+    e.target.value = "";
     if (!file) return;
 
-    if (!ALLOWED_LOGO_TYPES.has(file.type)) {
+    const normalizedType = file.type.toLowerCase();
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const validByType = ALLOWED_LOGO_TYPES.has(normalizedType);
+    const validByExt =
+      !normalizedType && (ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "svg");
+
+    if (!validByType && !validByExt) {
       toast.error("Logo must be a PNG, JPG, or SVG image.");
       return;
     }
@@ -224,10 +236,25 @@ export function QrStudioDialog({
 
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setLogoDataUrl(reader.result);
-        toast.info("Logo added — error correction raised to H for reliable scanning.");
+      if (typeof reader.result !== "string") return;
+      let dataUrl = reader.result;
+      // Normalize non-standard mobile MIME prefixes (e.g. image/jpg or empty type -> octet-stream)
+      // so both SVG rendering and server-side Zod validation succeed.
+      const canonicalMime =
+        normalizedType === "image/png" || ext === "png"
+          ? "image/png"
+          : normalizedType === "image/svg+xml" || ext === "svg"
+            ? "image/svg+xml"
+            : "image/jpeg";
+      const base64Idx = dataUrl.indexOf(";base64,");
+      if (base64Idx !== -1) {
+        dataUrl = `data:${canonicalMime}${dataUrl.slice(base64Idx)}`;
       }
+      setLogoDataUrl(dataUrl);
+      toast.info("Logo added — error correction raised to H for reliable scanning.");
+    };
+    reader.onerror = () => {
+      toast.error("Could not read logo file. Please try another image.");
     };
     reader.readAsDataURL(file);
   }
@@ -252,6 +279,7 @@ export function QrStudioDialog({
         ? {
             image: logoDataUrl,
             imageOptions: {
+              saveAsBlob: false,
               imageSize: 0.42,
               margin: 6,
               hideBackgroundDots: true,

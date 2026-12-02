@@ -53,6 +53,7 @@ function QrMiniPreview({ link }: { link: DashboardLinkDto }) {
           ? {
               image: logoDataUrl,
               imageOptions: {
+                saveAsBlob: false,
                 imageSize: 0.42,
                 margin: 3,
                 hideBackgroundDots: true,
