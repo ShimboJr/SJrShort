@@ -1,0 +1,47 @@
+name: Scheduled Crons (Vercel Hobby Companion)
+
+on:
+  schedule:
+    # Flush click events & retry webhooks every 5 minutes (GitHub Actions minimum)
+    - cron: "*/5 * * * *"
+    # Hourly async safety rescan of links
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+jobs:
+  flush-and-webhooks:
+    name: Flush Clicks & Process Webhook Retries
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '*/5 * * * *'
+    steps:
+      - name: Trigger /api/cron/flush-clicks
+        run: |
+          if [ -z "${{ secrets.APP_BASE_URL }}" ] || [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "Set APP_BASE_URL and CRON_SECRET repository secrets to enable scheduled crons."
+            exit 0
+          fi
+          curl -fsS -X POST "${{ secrets.APP_BASE_URL }}/api/cron/flush-clicks" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
+
+      - name: Trigger /api/cron/webhooks
+        run: |
+          if [ -z "${{ secrets.APP_BASE_URL }}" ] || [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            exit 0
+          fi
+          curl -fsS -X POST "${{ secrets.APP_BASE_URL }}/api/cron/webhooks" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
+
+  rescan-links:
+    name: Hourly Safety Rescan
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 * * * *'
+    steps:
+      - name: Trigger /api/cron/rescan-links
+        run: |
+          if [ -z "${{ secrets.APP_BASE_URL }}" ] || [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "Set APP_BASE_URL and CRON_SECRET repository secrets to enable scheduled crons."
+            exit 0
+          fi
+          curl -fsS -X POST "${{ secrets.APP_BASE_URL }}/api/cron/rescan-links" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
+
