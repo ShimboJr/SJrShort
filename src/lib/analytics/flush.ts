@@ -910,10 +910,10 @@ let lastOpportunisticCheckMs = 0;
 export async function triggerOpportunisticFlush(options?: {
   waitMs?: number;
   scheduleAfter?: (task: () => void | Promise<void>) => void;
-}): Promise<void> {
+}): Promise<boolean> {
   const now = Date.now();
   if (now - lastOpportunisticCheckMs < OPPORTUNISTIC_COOLDOWN_SECONDS * 1000) {
-    return;
+    return false;
   }
   lastOpportunisticCheckMs = now;
 
@@ -924,16 +924,21 @@ export async function triggerOpportunisticFlush(options?: {
       { nx: true, ex: OPPORTUNISTIC_COOLDOWN_SECONDS },
     );
     if (acquired !== "OK") {
-      return;
+      return false;
     }
 
     const lag = await redis.xlen(REDIS_KEYS.clicksStream).catch(() => 0);
     if (!lag || Number(lag) <= 0) {
-      return;
+      return false;
     }
 
+    let flushed = false;
     const flushPromise = flushClicksPipeline({ maxDurationMs: 8_000 })
-      .then(() => undefined)
+      .then((metrics) => {
+        if (metrics.insertedEvents > 0 || metrics.processed > 0) {
+          flushed = true;
+        }
+      })
       .catch(() => undefined);
 
     if (options?.scheduleAfter) {
@@ -945,8 +950,10 @@ export async function triggerOpportunisticFlush(options?: {
       flushPromise,
       new Promise<void>((resolve) => setTimeout(resolve, waitMs)),
     ]);
+    return flushed;
   } catch {
     // Non-fatal: dashboard reads must never fail due to opportunistic flush.
+    return false;
   }
 }
 

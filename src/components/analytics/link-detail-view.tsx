@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
   ArrowLeft,
@@ -96,6 +96,7 @@ export function LinkDetailView({ linkId }: { linkId: number }) {
       if (!res.ok) throw new Error("Failed to load link analytics.");
       return (await res.json()) as LinkStatsResponse;
     },
+    placeholderData: keepPreviousData,
     staleTime: 25_000,
   });
 
@@ -307,6 +308,8 @@ export function LinkDetailView({ linkId }: { linkId: number }) {
           onCustomFromChange={setCustomFrom}
           onCustomToChange={setCustomTo}
           lastFlushAt={stats.lastFlushAt}
+          isLoading={statsQuery.isLoading}
+          isFetching={statsQuery.isFetching}
         />
 
         <div className="flex items-center gap-2 self-start md:self-auto">

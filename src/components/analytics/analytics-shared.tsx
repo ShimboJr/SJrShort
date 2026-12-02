@@ -4,6 +4,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Clock,
+  Loader2,
   QrCode,
   Link2,
   Table2,
@@ -74,6 +75,8 @@ export function RangeSelector({
   onCustomFromChange,
   onCustomToChange,
   lastFlushAt,
+  isLoading = false,
+  isFetching = false,
 }: {
   range: StatsRangePreset;
   onRangeChange: (next: StatsRangePreset) => void;
@@ -82,6 +85,8 @@ export function RangeSelector({
   onCustomFromChange: (val: string) => void;
   onCustomToChange: (val: string) => void;
   lastFlushAt: string | null;
+  isLoading?: boolean;
+  isFetching?: boolean;
 }) {
   const presets: Array<{ value: StatsRangePreset; label: string }> = [
     { value: "24h", label: "24h" },
@@ -139,8 +144,19 @@ export function RangeSelector({
       </div>
 
       <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{formatRelativeFlushTime(lastFlushAt)}</span>
+        {isLoading || isFetching ? (
+          <Loader2
+            className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+        ) : (
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
+        <span>
+          {isLoading && !lastFlushAt
+            ? "Loading analytics…"
+            : formatRelativeFlushTime(lastFlushAt)}
+        </span>
       </span>
     </div>
   );

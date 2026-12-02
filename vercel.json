@@ -1,9 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["iad1"],
+  "regions": ["dub1"],
   "functions": {
     "src/app/api/cron/**/*.ts": {
       "maxDuration": 60
+    },
+    "src/app/api/v1/stats/**/*.ts": {
+      "maxDuration": 30
+    },
+    "src/app/api/v1/links/[id]/stats/route.ts": {
+      "maxDuration": 30
     },
     "src/app/api/v1/links/import/route.ts": {
       "maxDuration": 60

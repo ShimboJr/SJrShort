@@ -24,22 +24,27 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   try {
+    let flushed = false;
     if (auth.kind === "session") {
-      await triggerOpportunisticFlush({ scheduleAfter: after });
+      flushed = await triggerOpportunisticFlush({ scheduleAfter: after });
     }
 
-    const overview = await getOverviewStats(auth.userId, {
-      range: url.searchParams.get("range"),
-      from: url.searchParams.get("from"),
-      to: url.searchParams.get("to"),
-      tz: url.searchParams.get("tz"),
-      includeBots: url.searchParams.get("includeBots"),
-    });
+    const overview = await getOverviewStats(
+      auth.userId,
+      {
+        range: url.searchParams.get("range"),
+        from: url.searchParams.get("from"),
+        to: url.searchParams.get("to"),
+        tz: url.searchParams.get("tz"),
+        includeBots: url.searchParams.get("includeBots"),
+      },
+      flushed ? { skipCache: true } : undefined,
+    );
 
     return NextResponse.json(overview, {
       status: 200,
       headers: {
-        "Cache-Control": "private, max-age=30",
+        "Cache-Control": "private, no-cache",
         ...auth.responseHeaders,
       },
     });

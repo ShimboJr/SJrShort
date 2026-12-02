@@ -33,17 +33,13 @@ function shouldRequireSsl(databaseUrl: string): boolean {
 
 function createPgClient(): Sql {
   return postgres(serverEnv.DATABASE_URL, {
-    // Prepared statements MUST be disabled for Supabase's PgBouncer transaction pooler.
+    // Prepared statements MUST be disabled for Supabase's Supavisor transaction pooler.
     prepare: false,
     ssl: shouldRequireSsl(serverEnv.DATABASE_URL) ? "require" : undefined,
-    max: serverEnv.NODE_ENV === "production" ? 5 : 10,
+    max: serverEnv.NODE_ENV === "production" ? 8 : 10,
     idle_timeout: 20,
     max_lifetime: 60 * 30, // Recycle pooled sockets every 30m
     connect_timeout: 10,
-    connection: {
-      // Protect serverless functions from hung queries; cron jobs run short batches
-      statement_timeout: 15_000,
-    },
   });
 }
 

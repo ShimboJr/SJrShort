@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
   BarChart3,
@@ -53,10 +53,16 @@ export function AnalyticsOverviewView() {
       }
       const res = await fetch(`/api/v1/stats/overview?${params.toString()}`);
       if (!res.ok) {
-        throw new Error("Could not load analytics overview.");
+        const body = (await res.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        throw new Error(
+          body?.error?.message || "Could not load analytics overview.",
+        );
       }
       return (await res.json()) as OverviewStatsResponse;
     },
+    placeholderData: keepPreviousData,
     staleTime: 25_000,
   });
 
@@ -83,6 +89,8 @@ export function AnalyticsOverviewView() {
         onCustomFromChange={setCustomFrom}
         onCustomToChange={setCustomTo}
         lastFlushAt={data?.lastFlushAt ?? null}
+        isLoading={query.isLoading}
+        isFetching={query.isFetching}
       />
 
       {query.isLoading ? (
@@ -108,7 +116,9 @@ export function AnalyticsOverviewView() {
             Failed to load analytics
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Please retry in a moment.
+            {query.error instanceof Error
+              ? query.error.message
+              : "Please retry in a moment."}
           </p>
           <Button
             type="button"
