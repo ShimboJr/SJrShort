@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -153,14 +154,16 @@ export function SiteHeader() {
                   </span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel className="truncate font-normal">
-                    <div className="truncate font-medium text-foreground">
-                      {user.name ?? "Account"}
-                    </div>
-                    <div className="truncate text-xs text-muted-foreground">
-                      {user.email}
-                    </div>
-                  </DropdownMenuLabel>
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="truncate font-normal">
+                      <div className="truncate font-medium text-foreground">
+                        {user.name ?? "Account"}
+                      </div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {user.email}
+                      </div>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     render={
